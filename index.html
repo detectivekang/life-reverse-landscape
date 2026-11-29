@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026112407";
+        var CURRENT_VERSION = "2026112409";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -8447,6 +8447,12 @@
       // 배분하게 해서 환생마다 다른 빌드를 실험하는 재미를 준다. 트리는 영구적이지만
       // 부담 없이 실험할 수 있도록 언제든 전액 환불 초기화가 가능하다.
       let talentLevels = { production: 0, click: 0, casino: 0 };
+      // 시즌 보상으로 받는 '보너스 레벨'(생산형/조작형만, 각각 최대 150). 포인트로 산 레벨과 별개이고, 특성 초기화(환불)해도 유지된다.
+      let talentBonus = { production: 0, click: 0 };
+      const TALENT_BONUS_CAP = 150;
+      function talentEffLevel(type) {
+        return (talentLevels[type] || 0) + (talentBonus[type] || 0);
+      }
       let clickTalentMult = 1;
       let casinoTalentMult = 1;
       let activeChallenge = null; // null | 'no_casino' — 진행 중인 챌린지 환생
@@ -8572,9 +8578,9 @@
         // 짜게 나오는데 레벨당 효율까지 예전 그대로면, 몇 번 환생만 해도 배율이 너무 세져서
         // "환생을 반복할수록 눈덩이처럼 세진다"는 문제가 그대로 남는다.
         prestigeMult =
-          (1 + talentLevels.production * 0.01) *
+          (1 + talentEffLevel("production") * 0.01) *
           (1 + getRebirthStepBonus() * Math.min(PRESTIGE_MAX_STEPS, seasonRebirths)); // 환생 1회당 영구 수입 +10%(시즌 기준, 최대 15회, 환생의 달엔 +12%)
-        clickTalentMult = 1 + talentLevels.click * 0.01;
+        clickTalentMult = 1 + talentEffLevel("click") * 0.01;
         casinoTalentMult = 1 + talentLevels.casino * 0.005;
       }
       // ===== 게임 버전(밸런스 대격변용 강제 초기화) =====
@@ -14994,6 +15000,21 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026112409",
+          date: "2026-11-28",
+          items: [
+            "📈 환생왕 시즌 보상이 <b>특성 '보너스 레벨'</b>로 바뀌었어요! 1위 +12 · 마스터 +9 · 플래티넘 +7 · 골드 +5 · 실버 +3 · 브론즈 +2 레벨이 <b>생산형·조작형에 각각</b> 영구 추가돼요(최대 150). 이미 높은 레벨이어도 똑같이 체감돼요",
+            "🌳 보너스 레벨은 특성 화면에 'Lv.102 (+12)'처럼 표시되고, 특성을 초기화(환불)해도 그대로 유지돼요",
+          ],
+        },
+        {
+          version: "2026112408",
+          date: "2026-11-25",
+          items: [
+            "👑 환생왕 탭에 <b>'내 환생 기록 서버에 올리기'</b> 버튼이 생겼어요. 눌러서 성공하면 바로 순위에 반영되고, 실패하면 이유가 화면에 표시돼요",
+          ],
+        },
+        {
           version: "2026112407",
           date: "2026-11-25",
           items: [
@@ -15013,7 +15034,7 @@
           items: [
             "👑 <b>환생왕 랭킹이 생겼어요!</b> 이번 시즌에 직접 환생한 횟수로 순위를 매겨요. 랭킹 맨 앞 탭에서 볼 수 있어요 (동점이면 시즌 누적 수입이 높은 쪽이 앞서요)",
             "📈 환생 허들에 <b>상한이 없어졌어요</b>: N회차는 N경이 필요해요(1경, 2경, 3경 …). 환생할수록 점점 힘들어져요. 환생 횟수 수입 보너스(+10%)는 최대 15회까지예요",
-            "🎁 <b>시즌 종료 시 환생왕 등급 보상</b>(특성 포인트 + 되돌리기 + 강화 주문서)을 우편함으로 드려요. 1위는 <b>👑 환생왕</b> 전용 칭호! 12월 시즌 종료분부터 지급돼요",
+            "🎁 <b>시즌 종료 시 환생왕 등급 보상</b>(특성 보너스 레벨 + 되돌리기 + 강화 주문서)을 우편함으로 드려요. 1위는 <b>👑 환생왕</b> 전용 칭호! 12월 시즌 종료분부터 지급돼요",
           ],
         },
         {
@@ -19068,7 +19089,9 @@
           const cap = document.getElementById(
             "talentLv" + type.charAt(0).toUpperCase() + type.slice(1),
           );
-          if (cap) cap.textContent = "Lv." + lv;
+          if (cap)
+            cap.textContent =
+              "Lv." + lv + (talentBonus[type] ? ` (+${talentBonus[type]})` : "");
           const costEl = document.getElementById(
             "talentCost" + type.charAt(0).toUpperCase() + type.slice(1),
           );
@@ -19543,6 +19566,41 @@
         await new Promise((r) => setTimeout(r, 1800));
         rebirthCache = null;
       }
+      function rebirthSyncErrorText(e) {
+        const m = String((e && (e.message || e.error_description || e.details)) || e || "");
+        if (m === "cloud-not-loaded") return "서버에서 내 기록을 아직 못 불러왔어요. 새로고침한 뒤 다시 시도해 주세요.";
+        if (m === "device-conflict") return "다른 기기에서 먼저 저장한 기록이 있어요. 뜨는 안내 창에서 어느 기록을 쓸지 골라 주세요.";
+        if (m === "device-displaced") return "다른 기기가 이 계정을 사용 중이에요. 새로고침해 주세요.";
+        return m || "알 수 없는 오류";
+      }
+      async function pushRebirthNow() {
+        const msg = document.getElementById("rebirthSyncMsg");
+        if (!msg) return;
+        if (!currentUser || !db) {
+          msg.textContent = "로그인해야 서버에 올릴 수 있어요.";
+          return;
+        }
+        msg.style.color = "";
+        msg.textContent = "서버에 올리는 중...";
+        try {
+          await cloudSaveGame(buildSaveData(), { rethrow: true });
+          lastCloudSaveTime = Date.now();
+          rebirthCache = null;
+          const okText = `✅ 서버에 저장했어요 (이번 시즌 환생 ${missionRebirths}회). 순위를 다시 불러왔어요.`;
+          msg.textContent = "✅ 서버에 저장했어요. 순위를 다시 불러와요...";
+          await new Promise((r) => setTimeout(r, 1200));
+          if (currentLeaderboardPeriod === "rebirth_king") {
+            await renderRebirthCard();
+            renderRebirthList();
+            const m2 = document.getElementById("rebirthSyncMsg");
+            if (m2) m2.textContent = okText;
+          }
+        } catch (e) {
+          console.error("환생 기록 서버 저장 실패:", e);
+          msg.style.color = "#ff9a6a";
+          msg.textContent = "❌ 서버 저장에 실패했어요: " + rebirthSyncErrorText(e);
+        }
+      }
       async function renderRebirthCard() {
         const card = document.getElementById("myRankCard");
         card.innerHTML = `
@@ -19552,9 +19610,13 @@
       <div class="my-rank-sub">환생할 때마다 필요 수입이 1경씩 늘어나요(N회차 = N경) · 시즌(월)이 바뀌면 새로 시작해요 · 내 횟수 ${missionRebirths}회</div>
       <div class="my-rank-sub" id="myRankPosition" style="color:var(--gold);">내 순위 불러오는 중...</div>
       <div class="season-grade-line" id="myRankGrade"></div>
+      <div style="margin:6px 0 2px"><button id="rebirthSyncBtn" class="close-btn" style="padding:6px 12px;font-size:12px">⬆️ 내 환생 기록 서버에 올리기</button></div>
+      <div class="my-rank-sub" id="rebirthSyncMsg"></div>
       ${seasonGuideHtml("rebirth")}
     </div>
   `;
+        const syncBtn = document.getElementById("rebirthSyncBtn");
+        if (syncBtn) syncBtn.addEventListener("click", pushRebirthNow);
         if (!currentUser) {
           document.getElementById("myRankPosition").textContent = "로그인하면 전체 순위를 볼 수 있어요.";
           return;
@@ -21659,16 +21721,16 @@
       };
       // 환생왕 랭킹(이번 시즌 환생 횟수) 시즌 종료 보상: 특성 포인트 + 되돌리기 + 강화 주문서 (+ 1위 전용 칭호)
       const REBIRTH_SEASON_REWARDS = {
-        champion: { prestige: 60, revive: 12, scroll: ["x25", 6], title: "rebirth_king" },
-        master: { prestige: 40, revive: 8, scroll: ["x20", 6] },
-        platinum: { prestige: 28, revive: 6, scroll: ["x15", 8] },
-        gold: { prestige: 18, revive: 4, scroll: ["x15", 4] },
-        silver: { prestige: 10, revive: 2, scroll: ["x15", 2] },
-        bronze: { prestige: 6, revive: 0, scroll: ["x15", 2] },
+        champion: { bonus: 12, revive: 12, scroll: ["x25", 6], title: "rebirth_king" },
+        master: { bonus: 9, revive: 8, scroll: ["x20", 6] },
+        platinum: { bonus: 7, revive: 6, scroll: ["x15", 8] },
+        gold: { bonus: 5, revive: 4, scroll: ["x15", 4] },
+        silver: { bonus: 3, revive: 2, scroll: ["x15", 2] },
+        bronze: { bonus: 2, revive: 0, scroll: ["x15", 2] },
       };
       function rebirthSeasonRewardText(gid) {
         const rw = REBIRTH_SEASON_REWARDS[gid];
-        const a = [`특성 포인트 ${rw.prestige}P`];
+        const a = [`특성 보너스 레벨 +${rw.bonus} (생산·조작)`];
         if (rw.revive > 0) a.push(`되돌리기 ${rw.revive}회`);
         a.push(`${MAIL_BOOST_LABEL[rw.scroll[0]]} 주문서 ${rw.scroll[1]}개`);
         if (rw.title) a.push("전용 칭호 👑 환생왕");
@@ -21900,8 +21962,8 @@
           }
           const g = SEASON_RANK_GRADES[gradeId];
           const rw = REBIRTH_SEASON_REWARDS[gradeId];
-          const rewards = [{ t: "prestige", n: rw.prestige }];
-          const parts = [`특성 포인트 ${rw.prestige}P`];
+          const rewards = [{ t: "talentBonus", n: rw.bonus }];
+          const parts = [`특성 보너스 레벨 +${rw.bonus} (생산·조작)`];
           if (rw.revive > 0) {
             rewards.push({ t: "revive", n: rw.revive });
             parts.push(`되돌리기 ${rw.revive}회`);
@@ -23384,6 +23446,8 @@
             return `💎 차원 조각 +${n.toLocaleString("ko-KR")}`;
           case "prestige":
             return `⭐ 특성 포인트 +${n}`;
+          case "talentBonus":
+            return `📈 생산·조작 특성 보너스 레벨 +${n}`;
           case "title":
             return `🎖️ 전용 칭호 [${SEASON_TITLE_DEFS[r.id] || ""}]`;
           case "battle":
@@ -23448,6 +23512,17 @@
             if (!seasonTitles.some((t) => t.id === r.id && t.key === tk))
               seasonTitles.push({ id: r.id, key: tk });
             out.push(mailRewardLabel({ t: "title", id: r.id }));
+          } else if (r.t === "talentBonus" && n > 0) {
+            const add = Math.min(n, 30);
+            const before = talentBonus.production + talentBonus.click;
+            talentBonus.production = Math.min(TALENT_BONUS_CAP, talentBonus.production + add);
+            talentBonus.click = Math.min(TALENT_BONUS_CAP, talentBonus.click + add);
+            updateTalentMultipliers();
+            out.push(
+              talentBonus.production + talentBonus.click > before
+                ? mailRewardLabel({ t: "talentBonus", n: add })
+                : `📈 특성 보너스 레벨 (상한 ${TALENT_BONUS_CAP} 도달)`,
+            );
           } else if (r.t === "prestige" && n > 0) {
             prestigePoints += Math.min(n, 1000);
             out.push(mailRewardLabel({ t: "prestige", n: Math.min(n, 1000) }));
@@ -25562,6 +25637,7 @@
           prestigeMult,
           prestigePoints,
           talentLevels,
+          talentBonus,
           ownedCollectibles,
           ownedAwakening,
           unlockedAchievements,
@@ -26200,6 +26276,11 @@
           click: 0,
           casino: 0,
         };
+        {
+          const tb = data.talentBonus || {};
+          const clampB = (v) => Math.max(0, Math.min(TALENT_BONUS_CAP, Math.floor(Number(v) || 0)));
+          talentBonus = { production: clampB(tb.production), click: clampB(tb.click) };
+        }
         updateTalentMultipliers();
         updateTalentPointBadge();
         dailyPeriodKey = data.dailyPeriodKey || "";
@@ -28178,8 +28259,8 @@
       switchMap(currentMap);
     </script>
       <script src="ui-v2.js?v=2026101412"></script>
-    <script src="ui-v3.js?v=2026112407"></script>
-    <script src="nh-exchange.js?v=2026112407"></script>
-    <script src="tap-fx.js?v=2026112407"></script>
+    <script src="ui-v3.js?v=2026112409"></script>
+    <script src="nh-exchange.js?v=2026112409"></script>
+    <script src="tap-fx.js?v=2026112409"></script>
   </body>
 </html>
