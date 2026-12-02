@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026112409";
+        var CURRENT_VERSION = "2026120201";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -15000,6 +15000,13 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120201",
+          date: "2026-12-02",
+          items: [
+            "🎟️ <b>로또 구매 한도가 늘었어요!</b> 한 회차에 1인 최대 <b>100장 → 200장</b>까지 살 수 있어요. 더 많이 살수록 1등에 가까워져요",
+          ],
+        },
+        {
           version: "2026112409",
           date: "2026-11-28",
           items: [
@@ -26684,7 +26691,7 @@
       // =====================================================================
       // 🎟️ 로또: 매일 밤 8시 이월형 추첨
       //   - 서버(Supabase) 함수: lotto.sql (lotto_get_state / lotto_buy / lotto_settle / lotto_claim / lotto_congrats)
-      //   - 추첨·당첨금 계산·한도(회차당 50장)·중복 수령 방지는 전부 서버가 맡고,
+      //   - 추첨·당첨금 계산·한도(회차당 200장)·중복 수령 방지는 전부 서버가 맡고,
       //     이 코드는 화면/연출과 "돈 증감(구매 차감, 당첨금 지급)"만 처리한다.
       //   - 돈(money)은 카지노처럼 money에만 더하고 totalEarned에는 더하지 않는다 (랭킹/환생 점수 왜곡 방지).
       // =====================================================================
@@ -26701,7 +26708,7 @@
           p2: "50000000000000000",
           p3: "1000000000000000",
           p4: "100000000000000",
-          max: 100,
+          max: 200, // 서버(lotto_get_state)가 내려주는 값이 우선. 이건 서버 응답 전에 쓰는 기본값
         };
 
         let S = null; // 서버에서 받은 마지막 상태 (lotto_get_state)
@@ -28259,8 +28266,8 @@
       switchMap(currentMap);
     </script>
       <script src="ui-v2.js?v=2026101412"></script>
-    <script src="ui-v3.js?v=2026112409"></script>
-    <script src="nh-exchange.js?v=2026112409"></script>
-    <script src="tap-fx.js?v=2026112409"></script>
+    <script src="ui-v3.js?v=2026120201"></script>
+    <script src="nh-exchange.js?v=2026120201"></script>
+    <script src="tap-fx.js?v=2026120201"></script>
   </body>
 </html>
