@@ -7377,10 +7377,9 @@
           <p style="font-size: 12px; color: var(--paper-dim); margin-top: -4px">
             내 검과 비슷한 강화 레벨의 상대와 대결해요. 레벨 차이가 클수록
             승률도 크게 갈리고, 레벨이 같으면 50:50이에요. 각성 1는 레벨 +1로
-            계산해요 (예: +21강 각성 3 = 실질 +24강). 승률 50%면 이기면 +5, 지면
-            -5이고, 이길 확률이 높은 상대를 이기면 점수를 적게 얻고 질 확률이 높은
-            상대에게 지면 적게 잃어요(최소 1점, 0점 밑으로는 안 내려가요). 배틀은
-            최대 10회까지 모아둘 수 있고, 6분마다 1회씩 자동으로 충전돼요.
+            계산해요 (예: +21강 각성 3 = 실질 +24강). 이기면 승점 +5, 지면 승점
+            -3(0점 밑으로는 안 내려가요). 배틀은 최대 10회까지 모아둘 수 있고,
+            6분마다 1회씩 자동으로 충전돼요.
           </p>
           <div
             style="
@@ -11930,13 +11929,12 @@
         // 내 승률 45%가 나오는 게 맞는 동작이다.)
         return Math.max(0, Math.min(100, 50 + 5 * (myLevel - oppLevel)));
       }
-      // 승점 조정(핸디캡): 이길 확률이 높은 상대를 이기면 적게 얻고, 질 확률이 높은 상대에게 지면 적게 잃는다.
-      // 승률 50%면 +5/-5 그대로, 승률이 치우칠수록 이겨서 받는 점수나 져서 잃는 점수가 1까지 줄어든다.
-      // 한 판 최대 5점이라 서버(supabase_battle_guard.sql)의 "한 판 최대 ±5" 검증을 그대로 쓴다.
-      function getSwordBattleDeltas(winChance) {
-        const p = Math.max(0, Math.min(100, winChance)) / 100;
-        const clamp = (v) => Math.max(1, Math.min(5, Math.round(v)));
-        return { win: clamp(10 * (1 - p)), lose: clamp(10 * p) };
+      // 승점: 이기면 +5, 지면 -3 (0점 밑으로는 안 내려감). 상대를 비슷한 단계끼리 붙이니 누구나 점수를 쌓을 수 있고,
+      // 검 단계가 높을수록 승률이 올라 점수도 더 많이 쌓인다. 한 판 최대 5점이라 서버(supabase_battle_guard.sql)의 "한 판 최대 ±5" 검증을 그대로 쓴다.
+      const SWORD_BATTLE_WIN_PTS = 5;
+      const SWORD_BATTLE_LOSE_PTS = 3;
+      function getSwordBattleDeltas() {
+        return { win: SWORD_BATTLE_WIN_PTS, lose: SWORD_BATTLE_LOSE_PTS };
       }
       // 구간(단계) 매칭: 내 실질 단계와 비슷한 상대끼리 붙인다.
       // 예전엔 후보 전체에서 완전 무작위로 뽑아서, 최상위는 거의 항상 약한 상대(항상 승리),
@@ -12123,7 +12121,7 @@
             opponent.level,
           ); // 각성 단계도 레벨 +1씩으로 계산한 실질 레벨로 비교
           const won = Math.random() * 100 < myWinChance;
-          const deltas = getSwordBattleDeltas(myWinChance);
+          const deltas = getSwordBattleDeltas();
           const oppName = `${swordMiniImg(opponent.level)} ${swordPowerHtml(opponent.level)} ${getSwordPowerName(opponent.level)}`;
           const oppTag = opponent.isReal
             ? "실제 유저"
@@ -12138,8 +12136,8 @@
             syncLeaderboard({ forceSync: true });
           } else {
             // 승점이 마이너스로 떨어지지 않게 0에서 멈춘다.
-            // 점수는 승률에 따라 1~5로 조정된다(getSwordBattleDeltas). 비슷한 단계끼리 붙으니 누구나 점수를 쌓을 수 있고,
-            // 검 단계가 높으면 승률이 올라 장기적으로 조금 더 유리하다.
+            // 이기면 +5, 지면 -3 (getSwordBattleDeltas). 비슷한 단계끼리 붙으니 누구나 점수를 쌓을 수 있고,
+            // 검 단계가 높으면 승률이 올라 장기적으로 더 유리하다.
             swordBattleWins = Math.max(0, swordBattleWins - deltas.lose);
             playSound("swordFail");
             if (resultEl)
@@ -15132,7 +15130,7 @@
           date: "2026-12-05",
           items: [
             "⚔️ <b>검 배틀 상대가 비슷한 단계끼리 매칭돼요!</b> 예전엔 모든 유저 중 무작위로 붙어서 최상위는 계속 이기고 아래 단계는 계속 지는 문제가 있었어요. 이제 내 검과 단계가 비슷한 상대(±2단계, 부족하면 가까운 순)와 붙어요",
-            "⚔️ <b>승점도 승률에 따라 달라져요.</b> 승률 50%면 이전처럼 +5/-5, 이길 확률이 높은 상대를 이기면 적게(최소 +1), 질 확률이 높은 상대에게 지면 적게(최소 -1) 변해요. 검 단계가 높을수록 여전히 유리해요",
+            "⚔️ <b>검 배틀 패배 감점이 -5 → -3으로 줄었어요.</b> 이기면 +5, 지면 -3이에요(0점 밑으로는 안 내려가요). 비슷한 단계끼리 붙기 때문에 누구나 승점을 쌓을 수 있고, 검 단계가 높을수록 더 유리해요",
           ],
         },
         {
