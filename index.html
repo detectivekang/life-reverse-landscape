@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120201";
+        var CURRENT_VERSION = "2026120501";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -3272,6 +3272,7 @@
         color: var(--gold);
       }
       #collectionNormalPane,
+      #collectionRebirthPane,
       #collectionAwakeningPane {
         flex: 1;
         min-height: 0;
@@ -5910,7 +5911,14 @@
             >
               📦 일반 컬렉션
             </button>
-            <button class="collection-tab-btn" id="collectionTabAwakeningBtn">
+            <button class="collection-tab-btn" id="collectionTabRebirthBtn">
+              ♻️ 환생 컬렉션
+            </button>
+            <button
+              class="collection-tab-btn"
+              id="collectionTabAwakeningBtn"
+              style="display: none"
+            >
               🌌 각성 컬렉션
             </button>
           </div>
@@ -5920,6 +5928,13 @@
               <span id="collectionBonusText">전체 수입 보너스 +0%</span>
             </div>
             <div class="collection-grid" id="collectionGrid"></div>
+          </div>
+          <div id="collectionRebirthPane" style="display: none">
+            <div class="collection-header">
+              <span id="rebirthCollProgress">사업장 0/0</span>
+              <span id="rebirthCollBonus"></span>
+            </div>
+            <div class="collection-grid" id="rebirthCollBody"></div>
           </div>
           <div id="collectionAwakeningPane" style="display: none">
             <div class="collection-header">
@@ -7591,12 +7606,13 @@
             "
           >
             <div>현재 색상: <b id="nameColorCurrent">기본(무색)</b></div>
-            <div style="margin-top: 8px; color: var(--paper-dim)">
+            <div id="nameColorRates" style="margin-top: 8px; color: var(--paper-dim)">
               <span style="color: #4da6ff">■ 파랑 30%</span> ·
-              <span style="color: #ffd700">■ 노랑 0.05%</span> ·
-              <span style="color: #2ecc71">■ 녹색 0.01%</span> ·
-              <span style="color: #ff3b3b">■ 빨강 0.001%</span>
+              <span style="color: #ffd700">■ 노랑 0.1%</span> ·
+              <span style="color: #2ecc71">■ 녹색 0.02%</span> ·
+              <span style="color: #ff3b3b">■ 빨강 0.002%</span>
             </div>
+            <div id="nameColorRebirthInfo" style="margin-top: 6px; font-size: 12px; color: #7dff9a"></div>
           </div>
           <button class="start-btn" id="nameColorRollBtn">
             뽑기 (<span id="nameColorCost">0원</span>)
@@ -8458,6 +8474,20 @@
       let activeChallenge = null; // null | 'no_casino' — 진행 중인 챌린지 환생
       // ===== 시즌제 환생 / 명예의 전당 상태 (로직은 아래 "시즌제 환생 개편" 구간) =====
       let fateCardId = null; // 이번 생에 적용 중인 운명 카드
+      // 이번 시즌(월)에 골라 본 운명 카드 도감. 시즌이 바뀌면 비워진다. (환생 컬렉션 표시/업적에 쓴다)
+      let fateSeen = { k: "", ids: [] };
+      function getFateSeenIds() {
+        const k = monthKeyNow();
+        if (fateSeen.k !== k) fateSeen = { k, ids: [] };
+        return fateSeen.ids;
+      }
+      function markFateSeen(id) {
+        const ids = getFateSeenIds();
+        if (FATE_CARDS[id] && !ids.includes(id)) ids.push(id);
+      }
+      function rebirthCollShopCount() {
+        return REBIRTH_SHOPS.filter((sh) => seasonRebirths >= sh.need).length;
+      }
       let fateOffer = []; // 아직 고르지 않은 운명 카드 후보(고르기 전에 닫거나 새로고침해도 이어서 고르게 저장)
       let seasonMedals = { gold: 0, silver: 0, bronze: 0 }; // 역대 시즌 랭킹 메달
       let seasonHistory = []; // 최근 시즌별 성적(최대 24개)
@@ -8579,7 +8609,7 @@
         // "환생을 반복할수록 눈덩이처럼 세진다"는 문제가 그대로 남는다.
         prestigeMult =
           (1 + talentEffLevel("production") * 0.01) *
-          (1 + getRebirthStepBonus() * Math.min(PRESTIGE_MAX_STEPS, seasonRebirths)); // 환생 1회당 영구 수입 +10%(시즌 기준, 최대 15회, 환생의 달엔 +12%)
+          (1 + getRebirthBonusSum(seasonRebirths)); // 환생 횟수에 따른 영구 수입 보너스(시즌 기준, 위 getRebirthBonusSum 참고)
         clickTalentMult = 1 + talentEffLevel("click") * 0.01;
         casinoTalentMult = 1 + talentLevels.casino * 0.005;
       }
@@ -8601,7 +8631,7 @@
       let seasonBase = 0;
       let seasonRebirths = 0;
       const PRESTIGE_HURDLE_BASE = 1e16; // 1회차 허들 = 1경
-      const PRESTIGE_MAX_STEPS = 15; // 허들/보너스 최대 15회차
+      const PRESTIGE_MAX_STEPS = 15; // 수입 보너스 1구간(회당 +10%) 길이. 16~30회는 회당 +5%, 31~60회는 회당 +2%
       function getSeasonEarned() {
         return seasonBase + totalEarned;
       }
@@ -8619,6 +8649,16 @@
         { id: "space", icon: "🚀", name: "우주 정거장", need: 8, desc: "패시브 수입 +15%", income: 1.15 },
         { id: "hq", icon: "🏛️", name: "환생 본부", need: 10, desc: "운명 카드 선택지 +1장 · 새 생 시작 특성 포인트 +1P", cards: 1, startPoints: 1 },
         { id: "tower", icon: "🗼", name: "초고층 타워", need: 13, desc: "패시브·클릭 수입 +10%", income: 1.1, click: 1.1 },
+        // ----- 15회 이후 (환생 허들이 끝없이 올라가는 상위권용) -----
+        { id: "resort", icon: "🏝️", name: "프라이빗 리조트", need: 16, desc: "패시브 수입 +10%", income: 1.1 },
+        { id: "gene", icon: "🧬", name: "유전자 연구소", need: 18, desc: "클릭 수입 +20%", click: 1.2 },
+        { id: "golden", icon: "🎰", name: "황금 카지노", need: 20, desc: "카지노 배당 +6% · 행운의 코인 +30%", casino: 1.06, coin: 1.3 },
+        { id: "observatory", icon: "🔭", name: "천문대", need: 22, desc: "운명 카드 선택지 +1장", cards: 1 },
+        { id: "satellite", icon: "🛰️", name: "위성 도시", need: 25, desc: "패시브 수입 +20%", income: 1.2 },
+        { id: "hall", icon: "🏆", name: "명예의 전당관", need: 28, desc: "새 생 시작 특성 포인트 +2P", startPoints: 2 },
+        { id: "dimension", icon: "🌌", name: "차원 도시", need: 32, desc: "패시브·클릭 수입 +15%", income: 1.15, click: 1.15 },
+        { id: "temple", icon: "⛩️", name: "환생 신전", need: 36, desc: "패시브 수입 +25%", income: 1.25 },
+        { id: "palace", icon: "👑", name: "환생 왕궁", need: 40, desc: "패시브·클릭 수입 +30% · 새 생 시작 특성 포인트 +3P", income: 1.3, click: 1.3, startPoints: 3 },
       ];
       function getRebirthShopMult(key) {
         let m = 1;
@@ -8657,6 +8697,14 @@
       }
       function getRebirthStepBonus() {
         return 0.1 + (getSeasonTheme().step || 0);
+      }
+      // 환생 N회 누적 영구 수입 보너스(합): 1~15회 회당 +10%(환생의 달 +12%), 16~30회 회당 +5%, 31~60회 회당 +2%
+      function getRebirthBonusSum(n) {
+        n = Math.max(0, Math.floor(n));
+        const t1 = Math.min(n, 15);
+        const t2 = Math.min(Math.max(n - 15, 0), 15);
+        const t3 = Math.min(Math.max(n - 30, 0), 30);
+        return t1 * getRebirthStepBonus() + t2 * 0.05 + t3 * 0.02;
       }
       // ===== 월간 환생 미션: 업데이트 이후 "직접 한" 환생만 센다(소급 파밍 방지). 매달 초기화. =====
       let missionMonth = "";
@@ -8701,6 +8749,22 @@
           showToast(msg);
         }
       }
+      // 환생 횟수에 따라 다른 게임/기능에 주어지는 마일스톤 (모두 시즌이 바뀌면 초기화)
+      function milestoneHtml() {
+        const rows = [
+          { need: 2, icon: "🎨", t: "이름색 뽑기 확률 ×2 (환생 2회마다 계속, 파랑 제외)", cur: () => `현재 ×${getNameColorRebirthMult().toLocaleString("ko-KR")}`, always: true },
+          { need: 10, icon: "🛸", t: "네온 호드 상점 하루 한도 ×2 (검 배틀 ×1.5)" },
+          { need: 20, icon: "🛸", t: "네온 호드 상점 하루 한도 한 번 더 ×2 → ×4 (검 배틀 ×2)" },
+        ];
+        const html = rows
+          .map((m) => {
+            const on = seasonRebirths >= m.need;
+            const stat = m.always ? m.cur() : on ? "적용 중" : `진행 ${seasonRebirths}/${m.need}`;
+            return `<div class="fate-card" style="cursor:default${on ? "" : ";opacity:.75"}"><span class="fate-icon">${on ? m.icon : "🔒"}</span><span><div class="fate-name">${m.t}</div><div class="fate-desc" style="color:${on ? "#7dff9a" : "var(--gold)"}">${stat}</div></span></div>`;
+          })
+          .join("");
+        return `<div style="text-align:left;font-weight:bold;margin:10px 2px 6px">♻️ 환생 마일스톤 <span style="font-weight:normal;font-size:12px">(시즌이 바뀌면 초기화)</span></div>${html}`;
+      }
       function missionHtml() {
         syncMissionMonth();
         const rows = MONTHLY_MISSIONS.map((m) => {
@@ -8708,7 +8772,7 @@
           const th = getSeasonTheme();
           return `<div class="fate-card" style="cursor:default"><span class="fate-icon">${done ? "✅" : "📜"}</span><span><div class="fate-name">${m.desc}</div><div class="fate-desc">보상: ${m.label}${m.reward.title ? ` (${th.icon} ${th.name} 칭호)` : ""}</div><div class="fate-desc" style="color:${done ? "#7dff9a" : "var(--gold)"}">${done ? "달성 완료" : `진행 ${Math.min(missionRebirths, m.need)}/${m.need}`}</div></span></div>`;
         }).join("");
-        return `<div style="text-align:left;font-weight:bold;margin:6px 2px">📜 이번 달 환생 미션 <span style="font-weight:normal;font-size:12px">(직접 환생한 횟수 기준 · 매달 초기화)</span></div>${rows}<div style="text-align:left;font-weight:bold;margin:10px 2px 6px">🏙️ 사업장</div>`;
+        return `<div style="text-align:left;font-weight:bold;margin:6px 2px">📜 이번 달 환생 미션 <span style="font-weight:normal;font-size:12px">(직접 환생한 횟수 기준 · 매달 초기화)</span></div>${rows}${milestoneHtml()}<div style="text-align:left;font-weight:bold;margin:10px 2px 6px">🏙️ 사업장</div>`;
       }
       let casinoPlaysCount = 0;
       let casinoTotalWagered = 0;
@@ -9397,28 +9461,28 @@
           reward: 0.06,
         },
         {
-          id: "awakening_open",
-          name: "각성의 문",
-          desc: "각성 컬렉션 잠금 해제",
-          icon: "🌌",
-          cond: () => isAwakeningUnlocked(),
+          id: "rebirth_coll_shops",
+          name: "환생 사업가",
+          desc: "한 시즌에 환생 사업장 5곳 열기",
+          icon: "🏙️",
+          cond: () => rebirthCollShopCount() >= 5,
+          reward: 0.01,
+        },
+        {
+          id: "rebirth_coll_cards",
+          name: "카드 수집가",
+          desc: "한 시즌에 운명 카드 8장 수집",
+          icon: "🎴",
+          cond: () => getFateSeenIds().length >= 8,
+          reward: 0.02,
+        },
+        {
+          id: "rebirth_coll_master",
+          name: "환생 도감 마스터",
+          desc: "한 시즌에 사업장 8곳 + 운명 카드 12장 수집",
+          icon: "♻️",
+          cond: () => rebirthCollShopCount() >= 8 && getFateSeenIds().length >= 12,
           reward: 0.03,
-        },
-        {
-          id: "awakening_5",
-          name: "각성자",
-          desc: "각성 컬렉션 5종 모으기",
-          icon: "💫",
-          cond: () => ownedAwakening.length >= 5,
-          reward: 0.05,
-        },
-        {
-          id: "awakening_all",
-          name: "인생역전 그 자체 그 이상",
-          desc: `각성 컬렉션 ${awakeningCollectibles.length}종 모두 모으기`,
-          icon: "♾️",
-          cond: () => ownedAwakening.length >= awakeningCollectibles.length,
-          reward: 0.2,
         },
         {
           id: "void_open",
@@ -9597,6 +9661,24 @@
         { name: "노랑", color: "#ffd700", rate: 0.001, rank: 2 }, // 0.1% (기존의 2배)
         { name: "파랑", color: "#4da6ff", rate: 0.3, rank: 1 }, // 30% (변경 없음)
       ];
+      // 환생 보너스: 이번 시즌 환생 2회마다 파랑을 뺀 확률이 x2 (상한까지). 시즌이 바뀌면 환생 횟수와 함께 초기화.
+      const NAME_COLOR_CAPS = { 노랑: 0.05, 녹색: 0.01, 빨강: 0.002 }; // 환생 보너스로 올라갈 수 있는 최대 확률
+      function getNameColorRebirthMult() {
+        return Math.pow(2, Math.floor(Math.max(0, seasonRebirths) / 2));
+      }
+      function getNameColorBoostMult() {
+        return swordColorBoostMonthKey && swordColorBoostMonthKey === monthlyPeriodKey ? swordColorBoostMult : 1;
+      }
+      // 지금 내 확률표 (파랑은 그대로). 화면 표시와 뽑기가 같은 함수를 쓴다.
+      function getNameColorRates() {
+        const rm = getNameColorRebirthMult();
+        const bm = getNameColorBoostMult();
+        return nameColorTiers.map((t) => {
+          if (t.name === "파랑") return { ...t, eff: t.rate };
+          const cap = NAME_COLOR_CAPS[t.name];
+          return { ...t, eff: Math.min(t.rate * rm, cap === undefined ? 1 : cap) * bm };
+        });
+      }
       let nameColor = null; // { name, color, rank } 또는 null(기본, 무색)
       function getNameColorRank() {
         return nameColor ? nameColor.rank : 0;
@@ -9609,18 +9691,12 @@
         }
         money -= NAME_COLOR_GACHA_COST;
         checkPeriodRollover();
-        // 검 랭킹 보상으로 받은 부스트가 이번 달에 유효하면 파랑을 제외한 확률에 배수를 곱해준다.
-        const boostMult =
-          swordColorBoostMonthKey &&
-          swordColorBoostMonthKey === monthlyPeriodKey
-            ? swordColorBoostMult
-            : 1;
+        // 파랑을 제외한 확률에 환생 보너스(2회마다 x2, 상한 있음)와 검 랭킹 부스트를 반영한다.
         const roll = Math.random();
         let cumulative = 0;
         let result = null; // null = 꽝(기본, 무색)
-        for (const tier of nameColorTiers) {
-          cumulative +=
-            tier.name === "파랑" ? tier.rate : tier.rate * boostMult;
+        for (const tier of getNameColorRates()) {
+          cumulative += tier.eff;
           if (roll < cumulative) {
             result = tier;
             break;
@@ -9658,6 +9734,28 @@
         curEl.textContent = nameColor ? nameColor.name : "기본(무색)";
         curEl.style.color = nameColor ? nameColor.color : "";
         costEl.textContent = formatWon(NAME_COLOR_GACHA_COST) + "원";
+        const pct = (v) => {
+          const x = v * 100;
+          let t = x.toFixed(x >= 10 ? 0 : x >= 1 ? 1 : x >= 0.1 ? 2 : 3);
+          if (t.includes(".")) t = t.replace(/0+$/, "").replace(/\.$/, "");
+          return t + "%";
+        };
+        const ratesEl = document.getElementById("nameColorRates");
+        if (ratesEl)
+          ratesEl.innerHTML = getNameColorRates()
+            .slice()
+            .sort((a, b) => a.rank - b.rank)
+            .map((t) => `<span style="color:${t.color}">■ ${t.name} ${pct(t.eff)}</span>`)
+            .join(" · ");
+        const infoEl = document.getElementById("nameColorRebirthInfo");
+        if (infoEl) {
+          const rm = getNameColorRebirthMult();
+          const next = 2 - (seasonRebirths % 2);
+          infoEl.textContent =
+            `♻️ 이번 시즌 환생 ${seasonRebirths}회 → 파랑 제외 확률 ×${rm.toLocaleString("ko-KR")}` +
+            (getNameColorBoostMult() > 1 ? ` (검 랭킹 부스트 ×${getNameColorBoostMult()} 추가)` : "") +
+            ` · 환생 ${next}회 더 하면 ×2 (최대 한도: 노랑 5% · 녹색 1% · 빨강 0.2%)`;
+        }
       }
 
       // ===== 랜덤 날씨/계절 =====
@@ -15000,6 +15098,31 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120501",
+          date: "2026-12-05",
+          items: [
+            "♻️ <b>환생 컬렉션이 생겼어요!</b> 컬렉션 룸의 새 탭에서 이번 시즌에 연 <b>환생 사업장</b>, 골라 본 <b>운명 카드 도감</b>, 월간 환생 미션, 환생 마일스톤을 한눈에 볼 수 있어요. 일반 컬렉션처럼 시즌이 바뀌면 처음부터 다시 모아요",
+            "🏆 도달하기 어려웠던 <b>각성 컬렉션</b> 탭과 관련 업적 3개는 <b>환생 컬렉션 업적</b>으로 바뀌었어요: 🏙️환생 사업가(사업장 5곳, +1%) · 🎴카드 수집가(카드 8장, +2%) · ♻️환생 도감 마스터(사업장 8곳 + 카드 12장, +3%)",
+          ],
+        },
+        {
+          version: "2026120401",
+          date: "2026-12-04",
+          items: [
+            "🎨 <b>환생할수록 이름색이 잘 뽑혀요!</b> 이번 시즌 환생 2회마다 이름색 확률(파랑 제외)이 <b>×2</b>로 올라가요. 노랑 최대 5% · 녹색 최대 1% · 빨강 최대 0.2%까지예요. 뽑기 창에서 지금 내 확률을 볼 수 있어요(표시되던 옛 확률도 실제 값으로 고쳤어요)",
+            "🛸 <b>환생 마일스톤:</b> 이번 시즌 환생 <b>10회</b>면 네온 호드 오늘의 상점 하루 구매 한도가 <b>×2</b>(검 배틀 ×1.5), <b>20회</b>면 한 번 더 <b>×2</b>(총 ×4, 검 배틀 ×2)! 시즌이 바뀌면 초기화돼요",
+          ],
+        },
+        {
+          version: "2026120301",
+          date: "2026-12-03",
+          items: [
+            "🛠️ <b>이번 시즌 환생 횟수가 실제보다 많게 표시되던 오류</b>를 고쳤어요(평생 환생 횟수가 섞여 사업장이 한꺼번에 열리던 문제). 이제 이번 시즌에 직접 한 횟수와 서버의 환생왕 기록으로 정확히 계산돼요",
+            "🚀 <b>15회 이후에도 혜택이 이어져요!</b> 영구 수입 보너스가 16~30회는 회당 +5%, 31~60회는 회당 +2%로 계속 쌓여요",
+            "🏙️ <b>환생 사업장 9곳 추가</b>: 🏝️프라이빗 리조트(16회) · 🧬유전자 연구소(18회) · 🎰황금 카지노(20회) · 🔭천문대(22회) · 🛰️위성 도시(25회) · 🏆명예의 전당관(28회) · 🌌차원 도시(32회) · ⛩️환생 신전(36회) · 👑환생 왕궁(40회)",
+          ],
+        },
+        {
           version: "2026120201",
           date: "2026-12-02",
           items: [
@@ -15040,7 +15163,7 @@
           date: "2026-11-24",
           items: [
             "👑 <b>환생왕 랭킹이 생겼어요!</b> 이번 시즌에 직접 환생한 횟수로 순위를 매겨요. 랭킹 맨 앞 탭에서 볼 수 있어요 (동점이면 시즌 누적 수입이 높은 쪽이 앞서요)",
-            "📈 환생 허들에 <b>상한이 없어졌어요</b>: N회차는 N경이 필요해요(1경, 2경, 3경 …). 환생할수록 점점 힘들어져요. 환생 횟수 수입 보너스(+10%)는 최대 15회까지예요",
+            "📈 환생 허들에 <b>상한이 없어졌어요</b>: N회차는 N경이 필요해요(1경, 2경, 3경 …). 환생할수록 점점 힘들어져요. 환생 횟수 수입 보너스는 1~15회 회당 +10%, 16~30회 회당 +5%, 31~60회 회당 +2%예요",
             "🎁 <b>시즌 종료 시 환생왕 등급 보상</b>(특성 보너스 레벨 + 되돌리기 + 강화 주문서)을 우편함으로 드려요. 1위는 <b>👑 환생왕</b> 전용 칭호! 12월 시즌 종료분부터 지급돼요",
           ],
         },
@@ -17785,10 +17908,56 @@
           document
             .getElementById("collectionTabAwakeningBtn")
             .classList.remove("active");
+          document
+            .getElementById("collectionTabRebirthBtn")
+            .classList.remove("active");
           document.getElementById("collectionNormalPane").style.display =
             "flex";
           document.getElementById("collectionAwakeningPane").style.display =
             "none";
+          document.getElementById("collectionRebirthPane").style.display =
+            "none";
+        });
+      function renderRebirthCollection() {
+        const body = document.getElementById("rebirthCollBody");
+        if (!body) return;
+        syncMissionMonth();
+        const seen = getFateSeenIds();
+        const cardIds = Object.keys(FATE_CARDS);
+        const shopsOn = rebirthCollShopCount();
+        const msDone = MONTHLY_MISSIONS.filter((m) => missionClaims.includes(missionMonth + ":" + m.id)).length;
+        const prog = document.getElementById("rebirthCollProgress");
+        if (prog)
+          prog.textContent = `사업장 ${shopsOn}/${REBIRTH_SHOPS.length} · 카드 ${seen.length}/${cardIds.length} · 미션 ${msDone}/${MONTHLY_MISSIONS.length}`;
+        const bon = document.getElementById("rebirthCollBonus");
+        if (bon) bon.textContent = `환생 ${seasonRebirths}회 · 수입 +${Math.round(getRebirthBonusSum(seasonRebirths) * 100)}%`;
+        const chip = (on, icon, name, sub) =>
+          `<div style="background:#141c30;border:1px solid ${on ? "var(--gold)" : "#1a2238"};border-radius:10px;padding:8px 4px;text-align:center;font-size:11px;${on ? "" : "opacity:.5;"}"><div style="font-size:20px">${on ? icon : "🔒"}</div><div style="font-weight:bold;margin-top:2px">${on ? name : "???"}</div><div style="font-size:10px;color:var(--paper-dim);margin-top:2px">${sub}</div></div>`;
+        const grid = (items) => `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${items.join("")}</div>`;
+        const head = (t) => `<div style="font-weight:bold;margin:2px 2px 6px;text-align:left">${t}</div>`;
+        const shopHtml = grid(REBIRTH_SHOPS.map((sh) => chip(seasonRebirths >= sh.need, sh.icon, sh.name, seasonRebirths >= sh.need ? sh.desc : `환생 ${sh.need}회`)));
+        const cardHtml = grid(cardIds.map((id) => { const f = FATE_CARDS[id]; const on = seen.includes(id); return chip(on, f.icon, f.name, on ? f.desc : (f.min ? `평생 환생 ${f.min}회부터 등장` : "선택지에 등장하면 고를 수 있어요")); }));
+        const ach = achievements
+          .filter((a) => a.id.indexOf("rebirth_coll_") === 0)
+          .map((a) => { const done = unlockedAchievements.includes(a.id); return `<div class="fate-card" style="cursor:default${done ? "" : ";opacity:.8"}"><span class="fate-icon">${done ? "🏆" : a.icon}</span><span><div class="fate-name">${a.name}</div><div class="fate-desc">${a.desc}</div><div class="fate-desc" style="color:${done ? "#7dff9a" : "var(--gold)"}">${done ? "달성 완료" : "도전 중"} · 업적 보너스 +${Math.round(a.reward * 100)}%</div></div>`; })
+          .join("");
+        body.innerHTML =
+          `<div style="font-size:11px;color:var(--paper-dim);text-align:left">이번 시즌에 모은 기록이에요. 시즌이 바뀌면 처음부터 다시 모아요(달성한 업적은 유지).</div>` +
+          head("🏙️ 환생 사업장") + shopHtml +
+          head("🎴 운명 카드 도감") + cardHtml +
+          head("🏆 도감 업적") + ach +
+          missionHtml().replace(/<div style="text-align:left;font-weight:bold;margin:10px 2px 6px">🏙️ 사업장<\/div>$/, "");
+      }
+      document
+        .getElementById("collectionTabRebirthBtn")
+        .addEventListener("click", () => {
+          document.getElementById("collectionTabRebirthBtn").classList.add("active");
+          document.getElementById("collectionTabNormalBtn").classList.remove("active");
+          document.getElementById("collectionTabAwakeningBtn").classList.remove("active");
+          document.getElementById("collectionRebirthPane").style.display = "flex";
+          document.getElementById("collectionNormalPane").style.display = "none";
+          document.getElementById("collectionAwakeningPane").style.display = "none";
+          renderRebirthCollection();
         });
       document
         .getElementById("collectionTabAwakeningBtn")
@@ -17898,7 +18067,7 @@
         document.getElementById("prestigeNextMult").textContent =
           prestigePoints + gain + firstGiftNow + "P";
         document.getElementById("prestigeSeasonInfo").textContent =
-          `${seasonRebirths}회 → ${seasonRebirths + 1}회 · 수입 +${Math.round(Math.min(PRESTIGE_MAX_STEPS, seasonRebirths) * getRebirthStepBonus() * 100)}% → +${Math.round(Math.min(PRESTIGE_MAX_STEPS, seasonRebirths + 1) * getRebirthStepBonus() * 100)}%` +
+          `${seasonRebirths}회 → ${seasonRebirths + 1}회 · 수입 +${Math.round(getRebirthBonusSum(seasonRebirths) * 100)}% → +${Math.round(getRebirthBonusSum(seasonRebirths + 1) * 100)}%` +
           (REBIRTH_SHOPS.find((x) => x.need === seasonRebirths + 1)
             ? ` · 🏙️ 새 사업장 해금!`
             : "");
@@ -18334,6 +18503,7 @@
         const f = FATE_CARDS[id];
         if (!f || !fateOffer.includes(id)) return;
         fateCardId = id;
+        markFateSeen(id); // 도감에 기록
         fateOffer = [];
         if (f.startMoney) creditMoney(f.startMoney);
         if (f.startRevive) {
@@ -18933,6 +19103,7 @@
         if (currentUser && db) {
           processNeoSeasonReward();
           processRebirthSeasonReward();
+          reconcileRebirthCount();
         }
         if (isModalShown("seasonModal") && lastSeasonReportKey())
           renderSeasonMedalBox(lastSeasonReportKey());
@@ -19563,6 +19734,30 @@
           if (r === null && rebirthCache && rebirthCache.promise === promise) rebirthCache = null;
         });
         return promise;
+      }
+      // 접속 후 한 번: 서버 환생왕 기록(검증된 이번 시즌 환생 횟수)이 내 기록보다 크면 그 값으로 복구한다.
+      let rebirthReconcileDone = false;
+      let rebirthReconcileTries = 0;
+      async function reconcileRebirthCount() {
+        if (rebirthReconcileDone || !currentUser || !db || rebirthReconcileTries >= 3) return;
+        rebirthReconcileTries++;
+        try {
+          const { data, error } = await db.rpc("rebirth_ranking", { p_season: null, p_limit: 1 });
+          if (error || !data || !data.ok) throw error || new Error("rebirth_ranking 응답 없음");
+          rebirthReconcileDone = true;
+          const n = data.me ? Math.max(0, Math.floor(Number(data.me.score) || 0)) : 0;
+          syncMissionMonth();
+          if (n > missionRebirths || n > seasonRebirths) {
+            missionRebirths = Math.max(missionRebirths, n);
+            seasonRebirths = Math.max(seasonRebirths, n);
+            updateTalentMultipliers();
+            showToast(`🔄 이번 시즌 환생 ${n}회 기록을 서버에서 복구했어요`);
+            checkMissions();
+            saveGame({ cloudNow: true });
+          }
+        } catch (e) {
+          console.error("환생 횟수 서버 대조 실패(나중에 다시 시도):", e);
+        }
       }
       let lastRebirthRankSync = 0;
       async function syncRebirthBeforeRank() {
@@ -21640,6 +21835,7 @@
         // (업적·특성·메달은 그대로 유지. 이미 달성한 컬렉션 업적은 다시 지급되지 않음)
         ownedCollectibles = [];
         ownedAwakening = [];
+        fateSeen = { k: monthKeyNow(), ids: [] }; // 환생 컬렉션(카드 도감)도 새 시즌부터 처음부터
         infiniteUpgradeLevel = 0;
         // 화면 갱신에서 오류가 나더라도(불러오기 도중 등) 위에서 바꾼 상태는 이미 확정돼 있어야 한다
         [
@@ -25629,9 +25825,11 @@
           lifeEarned: totalEarned, // 이번 생(환생 후)의 수입
           seasonRebirths,
           rebirthFixed: true,
+          rebirthFixed2: true,
           missionMonth,
           missionRebirths,
           missionClaims,
+          fateSeen,
           stageIndex,
           baseClickValue,
           clickUpgradeLevel,
@@ -25996,14 +26194,10 @@
         }
         {
           // 시즌 환생 횟수/월간 미션 불러오기
-          const rbLifetime = Math.max(0, Math.floor(Number(data.rebirthCount) || 0));
           seasonRebirths =
             data.seasonRebirths !== undefined && data.seasonRebirths !== null
               ? Math.max(0, Math.floor(Number(data.seasonRebirths) || 0))
-              : Math.min(PRESTIGE_MAX_STEPS, rbLifetime); // 예전 저장본: 지금까지의 환생 횟수만큼 소급(최대 15회)
-          // [복구] 이전 빌드의 불러오기 버그로 횟수가 0으로 덮어써진 저장본을 한 번 되살린다
-          if (!data.rebirthFixed)
-            seasonRebirths = Math.max(seasonRebirths, Math.min(PRESTIGE_MAX_STEPS, rbLifetime));
+              : 0;
           missionMonth =
             typeof data.missionMonth === "string" ? data.missionMonth.slice(0, 7) : "";
           missionRebirths = Math.max(0, Math.floor(Number(data.missionRebirths) || 0));
@@ -26014,6 +26208,17 @@
                 .slice(-40)
             : [];
           syncMissionMonth();
+          // [보정] 이전 빌드가 '평생 환생 횟수'로 이번 시즌 횟수를 부풀려 저장한 경우를 한 번 바로잡는다.
+          //        실제로 이번 시즌에 직접 한 횟수(missionRebirths) 이하로 맞추고, 서버의 환생왕 기록이 더 크면
+          //        접속 후 reconcileRebirthCount() 가 그 값으로 올려 준다.
+          {
+            const fsn = data.fateSeen || {};
+            fateSeen = {
+              k: typeof fsn.k === "string" ? fsn.k.slice(0, 7) : "",
+              ids: Array.isArray(fsn.ids) ? fsn.ids.filter((x) => typeof x === "string").slice(0, 40) : [],
+            };
+          }
+          if (!data.rebirthFixed2) seasonRebirths = Math.min(seasonRebirths, missionRebirths);
         }
         stageIndex = data.stageIndex || 0;
         baseClickValue = data.baseClickValue || 1;
@@ -28266,8 +28471,8 @@
       switchMap(currentMap);
     </script>
       <script src="ui-v2.js?v=2026101412"></script>
-    <script src="ui-v3.js?v=2026120201"></script>
-    <script src="nh-exchange.js?v=2026120201"></script>
-    <script src="tap-fx.js?v=2026120201"></script>
+    <script src="ui-v3.js?v=2026120501"></script>
+    <script src="nh-exchange.js?v=2026120501"></script>
+    <script src="tap-fx.js?v=2026120501"></script>
   </body>
 </html>
