@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120502";
+        var CURRENT_VERSION = "2026120503";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -8710,11 +8710,55 @@
       let missionMonth = "";
       let missionRebirths = 0;
       let missionClaims = []; // ["2026-11:m1", ...]
+      // 보상: 후반 유저가 가장 원하는 검 배틀 횟수·되돌리기·강화 주문서를 준다(되돌리기/주문서는 서버의 "한 달 상한" 안에서 지급).
       const MONTHLY_MISSIONS = [
-        { id: "m1", need: 1, desc: "이번 달 환생 1회", reward: { coins: 20 }, label: "🎟️ 행운의 코인 20" },
-        { id: "m2", need: 5, desc: "이번 달 환생 5회", reward: { points: 5 }, label: "특성 포인트 +5P" },
-        { id: "m3", need: 10, desc: "이번 달 환생 10회", reward: { coins: 100, title: true }, label: "🎟️ 행운의 코인 100 + 한정 칭호" },
+        { id: "m1", need: 1, desc: "이번 달 환생 1회", reward: { coins: 20, battle: 5 }, label: "🎟️ 행운의 코인 20 + 🤺 검 배틀 5회" },
+        { id: "m2", need: 5, desc: "이번 달 환생 5회", reward: { points: 5, revive: 3, x15: 3 }, label: "특성 포인트 +5P + 🛡️ 되돌리기 3 + 📜 주문서 ×1.5 3장" },
+        { id: "m3", need: 10, desc: "이번 달 환생 10회", reward: { coins: 100, title: true, battle: 10, revive: 3, x20: 3 }, label: "🎟️ 행운의 코인 100 + 한정 칭호 + 🤺 검 배틀 10회 + 🛡️ 되돌리기 3 + 📜 주문서 ×2 3장" },
+        { id: "m4", need: 20, desc: "이번 달 환생 20회", reward: { coins: 100, battle: 20, revive: 5, x25: 3 }, label: "🎟️ 행운의 코인 100 + 🤺 검 배틀 20회 + 🛡️ 되돌리기 5 + 📜 주문서 ×2.5 3장" },
       ];
+      // 미션 보상으로 검 아이템을 준다: 로그인(서버 검 판정 사용 중)이면 서버 "한 달 상한"에 맞춰 알리고, 아니면 로컬에만 더한다.
+      function grantMissionSwordItem(kind, n) {
+        if (!(n > 0)) return;
+        if (swOn()) swGainQueue(kind, n, "m");
+        else if (kind === "rv") swordReviveCharges = Math.min(9999, swordReviveCharges + n);
+        else swordBoostItems[kind] = Math.min(9999, (swordBoostItems[kind] || 0) + n);
+      }
+      // ===== 환생 가속: 환생(새 생 시작) 직후 일정 시간 동안 수입·클릭 배율 =====
+      // 환생 한 번에 드는 시간을 짧게 느끼게 하려는 장치. 값은 아래 두 상수만 바꾸면 된다.
+      // 종료 시각은 저장 데이터(체크섬 대상)와 별개로 이 기기에만 기억한다(새로고침해도 이어지고, 한도를 넘는 값은 무시).
+      const REBIRTH_BOOST_MULT = 2;
+      const REBIRTH_BOOST_MS = 15 * 60 * 1000;
+      let rebirthBoostUntil = 0;
+      let rebirthBoostEndNotified = true;
+      try {
+        const v = Number(localStorage.getItem("lrRebirthBoostUntil"));
+        if (v > Date.now() && v - Date.now() <= REBIRTH_BOOST_MS) {
+          rebirthBoostUntil = v;
+          rebirthBoostEndNotified = false;
+        }
+      } catch (e) {}
+      function startRebirthBoost() {
+        rebirthBoostUntil = Date.now() + REBIRTH_BOOST_MS;
+        rebirthBoostEndNotified = false;
+        try {
+          localStorage.setItem("lrRebirthBoostUntil", String(rebirthBoostUntil));
+        } catch (e) {}
+      }
+      function getRebirthBoostMult() {
+        return Date.now() < rebirthBoostUntil ? REBIRTH_BOOST_MULT : 1;
+      }
+      function getRebirthBoostLeftMin() {
+        return Math.max(0, Math.ceil((rebirthBoostUntil - Date.now()) / 60000));
+      }
+      setInterval(() => {
+        if (!rebirthBoostEndNotified && Date.now() >= rebirthBoostUntil) {
+          rebirthBoostEndNotified = true;
+          try {
+            showToast("⚡ 환생 가속이 끝났어요. 다음 환생에서 또 받아요!");
+          } catch (e) {}
+        }
+      }, 5000);
       function monthKeyNow() {
         const d = new Date();
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
@@ -8735,6 +8779,16 @@
           missionClaims.push(key);
           let msg = `📜 미션 달성! ${m.desc} → ${m.label}`;
           if (m.reward.coins) luckyCoins += m.reward.coins;
+          if (m.reward.battle) addSwordBattleTickets(m.reward.battle);
+          grantMissionSwordItem("rv", m.reward.revive);
+          grantMissionSwordItem("x15", m.reward.x15);
+          grantMissionSwordItem("x20", m.reward.x20);
+          grantMissionSwordItem("x25", m.reward.x25);
+          if (m.reward.revive || m.reward.x15 || m.reward.x20 || m.reward.x25) {
+            try {
+              renderSwordPanel();
+            } catch (e) {}
+          }
           if (m.reward.points) {
             prestigePoints += m.reward.points;
             updateTalentPointBadge();
@@ -8752,6 +8806,7 @@
       // 환생 횟수에 따라 다른 게임/기능에 주어지는 마일스톤 (모두 시즌이 바뀌면 초기화)
       function milestoneHtml() {
         const rows = [
+          { need: 0, icon: "⚡", t: `환생할 때마다 ${Math.round(REBIRTH_BOOST_MS / 60000)}분 동안 수입·클릭 ×${REBIRTH_BOOST_MULT} (환생 가속)`, cur: () => (getRebirthBoostMult() > 1 ? `가속 중 · 남은 ${getRebirthBoostLeftMin()}분` : "환생하면 시작"), always: true },
           { need: 2, icon: "🎨", t: "이름색 뽑기 확률 ×2 (환생 2회마다 계속, 파랑 제외)", cur: () => `현재 ×${getNameColorRebirthMult().toLocaleString("ko-KR")}`, always: true },
           { need: 10, icon: "🛸", t: "네온 호드 상점 하루 한도 ×2 (검 배틀 ×1.5)" },
           { need: 20, icon: "🛸", t: "네온 호드 상점 하루 한도 한 번 더 ×2 → ×4 (검 배틀 ×2)" },
@@ -15126,6 +15181,14 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120503",
+          date: "2026-12-05",
+          items: [
+            "⚡ <b>환생 가속!</b> 환생해서 새 생을 시작하면 <b>15분 동안 수입·클릭이 ×2</b>가 돼요. 환생 한 번에 드는 시간이 훨씬 짧아져요. 환생 창에서도 미리 볼 수 있어요",
+            "📜 <b>월간 환생 미션 보상이 좋아졌어요.</b> 환생 1회: 코인 20 + 검 배틀 5회 / 5회: 특성 포인트 5P + 되돌리기 3 + 주문서 ×1.5 3장 / 10회: 코인 100 + 한정 칭호 + 검 배틀 10회 + 되돌리기 3 + 주문서 ×2 3장. 그리고 <b>20회 미션</b>이 새로 생겼어요: 코인 100 + 검 배틀 20회 + 되돌리기 5 + 주문서 ×2.5 3장",
+          ],
+        },
+        {
           version: "2026120502",
           date: "2026-12-05",
           items: [
@@ -18112,7 +18175,8 @@
           `${seasonRebirths}회 → ${seasonRebirths + 1}회 · 수입 +${Math.round(getRebirthBonusSum(seasonRebirths) * 100)}% → +${Math.round(getRebirthBonusSum(seasonRebirths + 1) * 100)}%` +
           (REBIRTH_SHOPS.find((x) => x.need === seasonRebirths + 1)
             ? ` · 🏙️ 새 사업장 해금!`
-            : "");
+            : "") +
+          ` · ⚡ 환생 직후 ${Math.round(REBIRTH_BOOST_MS / 60000)}분 수입·클릭 ×${REBIRTH_BOOST_MULT}`;
         const noteEl = document.getElementById("challengeCompleteNote");
         const offerRow = document.getElementById("challengeOfferRow");
         if (activeChallenge === "no_casino") {
@@ -18182,6 +18246,11 @@
               firstGift ? 3600 : 1800,
             );
         }
+        startRebirthBoost();
+        setTimeout(
+          () => showToast(`⚡ 환생 가속! ${Math.round(REBIRTH_BOOST_MS / 60000)}분 동안 수입·클릭 ×${REBIRTH_BOOST_MULT}`),
+          firstGift ? 5400 : 3000,
+        );
         setTimeout(checkMissions, 2600);
         setTimeout(() => mascotSay(MASCOT_LINES.rebirth), 900);
         beginFateSelection(true);
@@ -18360,11 +18429,11 @@
             m *= h >= 22 || h < 6 ? 1.35 : 0.95;
           }
         }
-        return m * getRebirthShopMult("income") * getThemeMult("income") * getThemeNightMult(); // 환생 사업장 + 시즌 테마 보너스 포함
+        return m * getRebirthShopMult("income") * getThemeMult("income") * getThemeNightMult() * getRebirthBoostMult(); // 환생 사업장 + 시즌 테마 + 환생 가속 포함
       }
       function getFateClickMult() {
         const f = getFateCard();
-        return (f && f.click ? f.click : 1) * getRebirthShopMult("click") * getThemeMult("click");
+        return (f && f.click ? f.click : 1) * getRebirthShopMult("click") * getThemeMult("click") * getRebirthBoostMult();
       }
       function getFateCasinoMult() {
         const f = getFateCard();
