@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120504";
+        var CURRENT_VERSION = "2026120505";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -437,10 +437,10 @@
         display: block;
       }
 
-      /* 우측 상단 아이콘: 4개씩 2줄 (1줄: 프로필·친구·일일미션·더보기 / 2줄: 공지·저택·이름색·환생) */
+      /* 우측 상단 아이콘: 3개씩 2줄 (1줄: 프로필·친구·일일미션 / 2줄: 공지·환생·더보기) */
       .top-actions {
         display: grid;
-        grid-template-columns: repeat(4, 28px);
+        grid-template-columns: repeat(3, 28px);
         gap: 6px;
         justify-items: center;
         flex: 0 0 auto;
@@ -5819,13 +5819,6 @@
               style="display: none"
             ></span>
           </button>
-          <button class="icon-btn" id="moreMenuBtn" title="더보기">
-            ⋯<span
-              class="badge"
-              id="noticePointBadge"
-              style="display: none"
-            ></span
-          </button>
           <button class="icon-btn" id="noticeTopBtn" title="공지사항">
             📢<span
               class="badge"
@@ -5833,14 +5826,15 @@
               style="display: none"
             ></span>
           </button>
-          <button class="icon-btn" id="mansionTopBtn" title="저택 꾸미기">
-            🏰
-          </button>
-          <button class="icon-btn" id="nameColorTopBtn" title="이름 색상 뽑기">
-            🎨
-          </button>
           <button class="icon-btn rb-wait" id="prestigeTopBtn" title="환생">
             <span class="rb-ico">♻️</span><span class="pct" id="prestigeTopPct">0%</span>
+          </button>
+          <button class="icon-btn" id="moreMenuBtn" title="더보기">
+            ⋯<span
+              class="badge"
+              id="noticePointBadge"
+              style="display: none"
+            ></span
           </button>
         </div>
       </div>
@@ -6642,14 +6636,14 @@
               🏆 업적
             </button>
             <button
-              class="close-btn more-menu-item more-moved"
+              class="close-btn more-menu-item"
               id="nameColorBtn"
               style="text-align: left"
             >
               🎨 이름 색상 뽑기
             </button>
             <button
-              class="close-btn more-menu-item more-moved"
+              class="close-btn more-menu-item"
               id="mansionBtn"
               style="text-align: left"
             >
@@ -14872,8 +14866,9 @@
           icon: "🏰",
           name: "저택",
           at: 1e8,
-          btns: ["mansionBtn", "mansionTopBtn"],
-          hint: "저택을 꾸며 재산을 뽐내요 (우측 상단 🏰)",
+          btns: ["mansionBtn"],
+          where: "more",
+          hint: "저택을 꾸며 재산을 뽐내요 (더보기 메뉴)",
           used: () => mansionLevel > 0,
         },
         {
@@ -15230,10 +15225,17 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120505",
+          date: "2026-12-05",
+          items: [
+            "🧭 <b>우측 상단 버튼을 3개씩 2줄로 정리했어요.</b> 위: 프로필 · 친구 · 일일 미션 / 아래: <b>📢 공지 · ♻️ 환생 · ⋯ 더보기</b>예요. 🏰 저택 꾸미기와 🎨 이름 색상 뽑기는 다시 <b>더보기</b> 메뉴에 있어요",
+          ],
+        },
+        {
           version: "2026120504",
           date: "2026-12-05",
           items: [
-            "🧭 <b>우측 상단 버튼이 2줄이 됐어요.</b> 더보기에 숨어 있던 <b>📢 공지 · 🏰 저택 · 🎨 이름 색상 · ♻️ 환생</b>을 바로 누를 수 있어요",
+            "🧭 <b>우측 상단 버튼이 2줄이 됐어요.</b> 더보기에 숨어 있던 <b>📢 공지 · ♻️ 환생</b>을 바로 누를 수 있어요",
             "♻️ <b>환생 버튼 색으로 상태를 알려줘요.</b> 환생할 수 있으면 <b>초록</b>, 아직이면 <b>빨강</b>(아래 숫자는 환생까지 진행률)이에요",
           ],
         },
@@ -18335,8 +18337,6 @@
       // 우측 상단 2번째 줄 버튼: 더보기에 있던 원래 버튼의 동작을 그대로 실행한다
       [
         ["noticeTopBtn", "noticeBtn"],
-        ["mansionTopBtn", "mansionBtn"],
-        ["nameColorTopBtn", "nameColorBtn"],
         ["prestigeTopBtn", "prestigeBtn"],
       ].forEach(([topId, origId]) => {
         const t = document.getElementById(topId);
