@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120501";
+        var CURRENT_VERSION = "2026120502";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -7375,11 +7375,12 @@
         <div class="modal-box">
           <h2>🤺 검 배틀</h2>
           <p style="font-size: 12px; color: var(--paper-dim); margin-top: -4px">
-            내 검의 강화 레벨로 무작위 상대와 대결해요. 레벨 차이가 클수록
+            내 검과 비슷한 강화 레벨의 상대와 대결해요. 레벨 차이가 클수록
             승률도 크게 갈리고, 레벨이 같으면 50:50이에요. 각성 1는 레벨 +1로
-            계산해요 (예: +21강 각성 3 = 실질 +24강). 이기면 승점 +5, 지면 승점
-            -5(0점 밑으로는 안 내려가요). 배틀은 최대 10회까지 모아둘 수 있고,
-            6분마다 1회씩 자동으로 충전돼요.
+            계산해요 (예: +21강 각성 3 = 실질 +24강). 승률 50%면 이기면 +5, 지면
+            -5이고, 이길 확률이 높은 상대를 이기면 점수를 적게 얻고 질 확률이 높은
+            상대에게 지면 적게 잃어요(최소 1점, 0점 밑으로는 안 내려가요). 배틀은
+            최대 10회까지 모아둘 수 있고, 6분마다 1회씩 자동으로 충전돼요.
           </p>
           <div
             style="
@@ -11929,6 +11930,28 @@
         // 내 승률 45%가 나오는 게 맞는 동작이다.)
         return Math.max(0, Math.min(100, 50 + 5 * (myLevel - oppLevel)));
       }
+      // 승점 조정(핸디캡): 이길 확률이 높은 상대를 이기면 적게 얻고, 질 확률이 높은 상대에게 지면 적게 잃는다.
+      // 승률 50%면 +5/-5 그대로, 승률이 치우칠수록 이겨서 받는 점수나 져서 잃는 점수가 1까지 줄어든다.
+      // 한 판 최대 5점이라 서버(supabase_battle_guard.sql)의 "한 판 최대 ±5" 검증을 그대로 쓴다.
+      function getSwordBattleDeltas(winChance) {
+        const p = Math.max(0, Math.min(100, winChance)) / 100;
+        const clamp = (v) => Math.max(1, Math.min(5, Math.round(v)));
+        return { win: clamp(10 * (1 - p)), lose: clamp(10 * p) };
+      }
+      // 구간(단계) 매칭: 내 실질 단계와 비슷한 상대끼리 붙인다.
+      // 예전엔 후보 전체에서 완전 무작위로 뽑아서, 최상위는 거의 항상 약한 상대(항상 승리),
+      // 하위는 거의 항상 강한 상대(항상 패배)를 만나 점수 격차가 계속 벌어졌다.
+      // 이제는 단계 차이 ±2 이내 상대 중에서 뽑고, 그 안에 3명 미만이면 가장 가까운 3명까지 넓힌다.
+      const SWORD_BATTLE_BAND = 2;
+      const SWORD_BATTLE_MIN_POOL = 3;
+      function pickSwordBattleOpponent(candidates, myPower) {
+        const ranked = candidates
+          .map((c) => ({ c, gap: Math.abs(c.level - myPower), r: Math.random() }))
+          .sort((a, b) => a.gap - b.gap || a.r - b.r);
+        const inBand = ranked.filter((x) => x.gap <= SWORD_BATTLE_BAND).length;
+        const n = Math.max(inBand, Math.min(SWORD_BATTLE_MIN_POOL, ranked.length));
+        return ranked[Math.floor(Math.random() * n)].c;
+      }
       // 로그인 상태면 leaderboard_sword 컬렉션(검을 만든 적 있는 실제 유저 목록)에서
       // 무작위로 상대를 고른다. 이 컬렉션은 로그인한 유저가 플레이하면서 syncLeaderboard()가
       // 호출될 때마다 자기 닉네임 + 현재 검 레벨로 갱신해두는 실제 데이터다.
@@ -12012,7 +12035,10 @@
             if (candidates.length > 1)
               candidates = candidates.filter((c) => c.uid !== swordBattleLastOppUid);
             if (candidates.length > 0) {
-              const pick = candidates[Math.floor(Math.random() * candidates.length)];
+              const pick = pickSwordBattleOpponent(
+                candidates,
+                getSwordPower(swordLevel, swordAwaken),
+              );
               swordBattleLastOppUid = pick.uid;
               return pick;
             }
@@ -12025,7 +12051,11 @@
           SWORD_BATTLE_FALLBACK_NAMES[
             Math.floor(Math.random() * SWORD_BATTLE_FALLBACK_NAMES.length)
           ];
-        const level = Math.floor(Math.random() * (SWORD_MAX_LEVEL + 1));
+        const myP = getSwordPower(swordLevel, swordAwaken);
+        const level = Math.max(
+          0,
+          Math.min(SWORD_MAX_POWER, myP + Math.floor(Math.random() * (SWORD_BATTLE_BAND * 2 + 1)) - SWORD_BATTLE_BAND),
+        );
         return { name, level, isReal: false };
       }
       // [지금은 쓰지 않음] 예전엔 실제 유저와 배틀하면 상대방의 승점도 같이 바꿨다. 지금은 내 승점만 오르내리고 상대 점수는 그대로 둔다
@@ -12093,28 +12123,28 @@
             opponent.level,
           ); // 각성 단계도 레벨 +1씩으로 계산한 실질 레벨로 비교
           const won = Math.random() * 100 < myWinChance;
+          const deltas = getSwordBattleDeltas(myWinChance);
           const oppName = `${swordMiniImg(opponent.level)} ${swordPowerHtml(opponent.level)} ${getSwordPowerName(opponent.level)}`;
           const oppTag = opponent.isReal
             ? "실제 유저"
             : "AI 상대 · 대결 가능한 다른 유저가 아직 없어요";
           if (won) {
-            swordBattleWins += 5;
+            swordBattleWins += deltas.win;
             playSound("levelUp");
             spawnConfettiBurst();
             if (resultEl)
-              resultEl.innerHTML = `<div style="color:var(--gold); font-weight:bold;">🎉 ${escapeHtml(opponent.name)}(${oppName})님을 이겼습니다! (승률 ${Math.round(myWinChance)}%)</div><div style="font-size:11px; color:var(--paper-dim); margin-top:2px;">${oppTag}</div>`;
-            showToast(`🎉 검 배틀 승리! 승점 +5`);
+              resultEl.innerHTML = `<div style="color:var(--gold); font-weight:bold;">🎉 ${escapeHtml(opponent.name)}(${oppName})님을 이겼습니다! (승률 ${Math.round(myWinChance)}% · 승점 +${deltas.win})</div><div style="font-size:11px; color:var(--paper-dim); margin-top:2px;">${oppTag}</div>`;
+            showToast(`🎉 검 배틀 승리! 승점 +${deltas.win}`);
             syncLeaderboard({ forceSync: true });
           } else {
             // 승점이 마이너스로 떨어지지 않게 0에서 멈춘다.
-            // 승리(+5)/패배(-5) 점수를 대칭으로 둬서, 승률 50%(레벨이 같은 상대와 계속 대결)면
-            // 평균적으로 승점 변화가 0이 되게 한다. 그냥 "많이 돌리기만" 해서는 승점이 안 오르고,
-            // 실제로 승률이 50%를 넘어야(=상대보다 검 레벨이 높아야) 장기적으로 승점이 쌓인다.
-            swordBattleWins = Math.max(0, swordBattleWins - 5);
+            // 점수는 승률에 따라 1~5로 조정된다(getSwordBattleDeltas). 비슷한 단계끼리 붙으니 누구나 점수를 쌓을 수 있고,
+            // 검 단계가 높으면 승률이 올라 장기적으로 조금 더 유리하다.
+            swordBattleWins = Math.max(0, swordBattleWins - deltas.lose);
             playSound("swordFail");
             if (resultEl)
-              resultEl.innerHTML = `<div style="color:var(--danger);">😢 ${escapeHtml(opponent.name)}(${oppName})님에게 졌습니다... (승률 ${Math.round(myWinChance)}%)</div><div style="font-size:11px; color:var(--paper-dim); margin-top:2px;">${oppTag}</div>`;
-            showToast(`😢 검 배틀 패배... 승점 -5`);
+              resultEl.innerHTML = `<div style="color:var(--danger);">😢 ${escapeHtml(opponent.name)}(${oppName})님에게 졌습니다... (승률 ${Math.round(myWinChance)}% · 승점 -${deltas.lose})</div><div style="font-size:11px; color:var(--paper-dim); margin-top:2px;">${oppTag}</div>`;
+            showToast(`😢 검 배틀 패배... 승점 -${deltas.lose}`);
             syncLeaderboard({ forceSync: true });
           }
           saveGame();
@@ -15098,6 +15128,14 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120502",
+          date: "2026-12-05",
+          items: [
+            "⚔️ <b>검 배틀 상대가 비슷한 단계끼리 매칭돼요!</b> 예전엔 모든 유저 중 무작위로 붙어서 최상위는 계속 이기고 아래 단계는 계속 지는 문제가 있었어요. 이제 내 검과 단계가 비슷한 상대(±2단계, 부족하면 가까운 순)와 붙어요",
+            "⚔️ <b>승점도 승률에 따라 달라져요.</b> 승률 50%면 이전처럼 +5/-5, 이길 확률이 높은 상대를 이기면 적게(최소 +1), 질 확률이 높은 상대에게 지면 적게(최소 -1) 변해요. 검 단계가 높을수록 여전히 유리해요",
+          ],
+        },
+        {
           version: "2026120501",
           date: "2026-12-05",
           items: [
@@ -15172,7 +15210,7 @@
           date: "2026-11-24",
           items: [
             "📜 <b>월간 환생 미션이 생겼어요!</b> 이번 달 직접 환생한 횟수로 보상을 받아요: 1회 🎟️행운의 코인 20 · 5회 특성 포인트 +5P · 10회 🎟️코인 100 + <b>그 달 시즌 테마 한정 칭호</b>(예: 🍀 행운 마스터)",
-            "🏙️ 미션은 더보기 메뉴의 '환생 사업장' 창에서 진행도를 볼 수 있고, 받은 칭호는 명예의 전당의 '내 전용 칭호'에 모여요. 매달 초기화돼요",
+            "🏙️ 미션은 컬렉션 룸의 '♻️ 환생 컬렉션' 탭에서 진행도를 볼 수 있고, 받은 칭호는 명예의 전당의 '내 전용 칭호'에 모여요. 매달 초기화돼요",
           ],
         },
         {
@@ -15180,14 +15218,14 @@
           date: "2026-11-24",
           items: [
             "🎭 <b>시즌 테마가 생겼어요!</b> 달마다 규칙이 바뀌어요: 🎰카지노의 달(배당·코인↑) · 👆클릭의 달(클릭 +40%) · 🏭자동화의 달(패시브 +15%) · 🌙야행성의 달(밤 패시브 +30%) · ♻️환생의 달(환생 포인트 +25%, 환생당 수입 +12%) · 🍀행운의 달(카드 선택지 +1장)",
-            "⭐ 이번 달 <b>테마 카드</b>는 운명 카드 선택지에 항상 등장해요. 더보기 메뉴의 '🏙️ 환생 사업장'에서 이번 달 테마를 볼 수 있어요",
+            "⭐ 이번 달 <b>테마 카드</b>는 운명 카드 선택지에 항상 등장해요. 컬렉션 룸의 '♻️ 환생 컬렉션' 탭에서 이번 달 테마를 볼 수 있어요",
           ],
         },
         {
           version: "2026112402",
           date: "2026-11-24",
           items: [
-            "🏙️ <b>환생 사업장이 생겼어요!</b> 이번 시즌 환생 횟수가 쌓일수록 새 사업장이 열려요: 🏪편의점(1회) · 🔬연구소(2회) · 🎰VIP 카지노 라운지(3회) · 🔮운명 점집(4회) · 🏦투자 은행(6회) · 🚀우주 정거장(8회) · 🏛️환생 본부(10회) · 🗼초고층 타워(13회). 더보기 메뉴의 '🏙️ 환생 사업장'에서 확인해요",
+            "🏙️ <b>환생 사업장이 생겼어요!</b> 이번 시즌 환생 횟수가 쌓일수록 새 사업장이 열려요: 🏪편의점(1회) · 🔬연구소(2회) · 🎰VIP 카지노 라운지(3회) · 🔮운명 점집(4회) · 🏦투자 은행(6회) · 🚀우주 정거장(8회) · 🏛️환생 본부(10회) · 🗼초고층 타워(13회). 컬렉션 룸의 '♻️ 환생 컬렉션' 탭에서 확인해요",
             "🎴 <b>운명 카드가 7장 늘었어요!</b> 환생을 거듭할수록 선택지에 새 카드가 섞여 나와요: 🐿️알뜰살뜰 · 🏃초반 질주 · 🌙올빼미 · 🔥광전사 · 💎하이롤러 · 🧩만능 일꾼 · 👑환생의 달인(전설). 사업장에 따라 카드 선택지가 최대 5장까지 늘어나요",
             "♻️ 환생 창과 랭킹 카드에서 이번 시즌 환생 횟수를 볼 수 있어요",
           ],
@@ -17941,8 +17979,13 @@
           .filter((a) => a.id.indexOf("rebirth_coll_") === 0)
           .map((a) => { const done = unlockedAchievements.includes(a.id); return `<div class="fate-card" style="cursor:default${done ? "" : ";opacity:.8"}"><span class="fate-icon">${done ? "🏆" : a.icon}</span><span><div class="fate-name">${a.name}</div><div class="fate-desc">${a.desc}</div><div class="fate-desc" style="color:${done ? "#7dff9a" : "var(--gold)"}">${done ? "달성 완료" : "도전 중"} · 업적 보너스 +${Math.round(a.reward * 100)}%</div></div>`; })
           .join("");
+        const th = getSeasonTheme();
+        const shopDescHtml =
+          `<div style="border:1px solid var(--gold);border-radius:12px;padding:8px 10px;text-align:left;font-size:12px"><b>${th.icon} 이번 달 테마 · ${th.name}</b><br />${th.desc}<br />⭐ 테마 카드: ${FATE_CARDS[th.fav] ? FATE_CARDS[th.fav].icon + " " + FATE_CARDS[th.fav].name : ""}</div>` +
+          `<div style="font-size:12px;text-align:left;margin:2px 2px 4px">이번 시즌 환생 <b>${seasonRebirths}회</b> · 환생할수록 새 사업장이 열려요.<br />시즌이 바뀌면 횟수가 초기화돼서 매달 새로 열어가요.</div>`;
         body.innerHTML =
           `<div style="font-size:11px;color:var(--paper-dim);text-align:left">이번 시즌에 모은 기록이에요. 시즌이 바뀌면 처음부터 다시 모아요(달성한 업적은 유지).</div>` +
+          shopDescHtml +
           head("🏙️ 환생 사업장") + shopHtml +
           head("🎴 운명 카드 도감") + cardHtml +
           head("🏆 도감 업적") + ach +
@@ -18014,6 +18057,7 @@
         btn.id = "rebirthShopBtn";
         btn.style.textAlign = "left";
         btn.textContent = "🏙️ 환생 사업장";
+        btn.style.setProperty("display", "none", "important"); // 더보기에서는 숨김 (설명은 컬렉션 > 환생 컬렉션 탭에 표시)
         pb.insertAdjacentElement("afterend", btn);
         const ov = document.createElement("div");
         ov.className = "modal-overlay";
