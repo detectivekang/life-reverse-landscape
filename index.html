@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120710";
+        var CURRENT_VERSION = "2026120802";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -3593,29 +3593,78 @@
         font-weight: bold;
         border-color: var(--gold);
       }
-      /* 랭킹 대분류 (2x2) */
+      /* 랭킹 대분류: 한 줄 5칸 (아이콘 위 · 글자 아래) */
       .rank-cat-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
         margin-bottom: 8px;
       }
       .rank-cat-btn {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
         background: #1d2740;
         border: 1px solid #2c3a5c;
         border-radius: 10px;
         color: var(--paper-dim);
-        font-size: 12.5px;
-        padding: 10px 4px;
+        font-size: 10.5px;
+        line-height: 1.15;
+        padding: 7px 1px 6px;
         text-align: center;
         cursor: pointer;
         white-space: nowrap;
+        transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      }
+      .rank-cat-btn:active {
+        transform: scale(0.96);
+      }
+      .rank-cat-btn .rc-ico {
+        font-size: 17px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .rank-cat-btn .rc-ico .a-ico {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
       }
       .rank-cat-btn.active {
         background: var(--gold);
         color: var(--ink);
         font-weight: bold;
         border-color: var(--gold);
+        box-shadow: 0 2px 8px rgba(255, 210, 74, 0.28);
+      }
+      /* 주간 리그 보상이 남아 있으면 검 버튼에 빨간 점 */
+      .rank-cat-btn.has-dot::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        right: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff4d4d;
+        box-shadow: 0 0 0 2px #1d2740;
+      }
+      .rank-cat-btn.active.has-dot::after {
+        box-shadow: 0 0 0 2px var(--gold);
+      }
+      /* 세부 탭이 4개면 한 줄에 균등하게, 주간 리그 탭은 금색 테두리로 눈에 띄게 */
+      .lb-period-tabs[data-n="4"] .lb-period-tab {
+        flex: 1 1 22%;
+        padding: 7px 2px;
+        white-space: nowrap;
+      }
+      .lb-period-tab[data-period="league"]:not(.active) {
+        border-color: rgba(255, 210, 74, 0.65);
+        color: #ffd24a;
       }
       /* 시즌 등급 표시 (검배틀·공허 랭킹 줄) */
       .lb-grade {
@@ -6780,21 +6829,29 @@
           </div>
           <div class="rank-cat-grid" id="rankCatGrid" style="margin-top: 14px">
             <button class="rank-cat-btn active" data-cat="sword">
-              <img
-                class="a-ico"
-                src="assets/swords/steel.svg"
-                alt=""
-                draggable="false"
-                data-e="⚔️"
-                onerror="assetErr(this)"
-              />
-              검배틀
+              <span class="rc-ico"
+                ><img
+                  class="a-ico"
+                  src="assets/swords/steel.svg"
+                  alt=""
+                  draggable="false"
+                  data-e="⚔️"
+                  onerror="assetErr(this)"
+              /></span>
+              <span>검</span>
             </button>
-            <button class="rank-cat-btn" data-cat="void">🌌 공허</button>
-            <button class="rank-cat-btn" data-cat="rebirth">👑 환생왕</button>
-            <button class="rank-cat-btn" data-cat="records">📚 기록</button>
-            <button class="rank-cat-btn" data-cat="league" style="grid-column: 1 / -1">🏟️ 주간 리그 (비슷한 실력끼리 최대 30명)</button>
-            <button class="rank-cat-btn" data-cat="nh" style="grid-column: 1 / -1">🛸 네온 호드 (콜라보)</button>
+            <button class="rank-cat-btn" data-cat="void">
+              <span class="rc-ico">🌌</span><span>공허</span>
+            </button>
+            <button class="rank-cat-btn" data-cat="rebirth">
+              <span class="rc-ico">👑</span><span>환생왕</span>
+            </button>
+            <button class="rank-cat-btn" data-cat="nh">
+              <span class="rc-ico">🛸</span><span>네온호드</span>
+            </button>
+            <button class="rank-cat-btn" data-cat="records">
+              <span class="rc-ico">📚</span><span>기록</span>
+            </button>
           </div>
           <div class="lb-period-tabs" id="rankSubTabs"></div>
           <button
@@ -15343,6 +15400,21 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026120802",
+          date: "2026-12-08",
+          items: [
+            "🏅 <b>랭킹 창이 한결 깔끔해졌어요.</b> 위쪽 버튼이 3줄 → <b>한 줄(⚔️검 · 🌌공허 · 👑환생왕 · 🛸네온호드 · 📚기록)</b>로 줄었어요",
+            "⚔️ <b>검 탭 안에 4개가 모였어요</b>: 배틀 · 🏟️주간 리그 · 🔨강화 · 🗡️현재검. 주간 리그 보상이 남아 있으면 검 버튼에 빨간 점과 🎁가 떠요",
+          ],
+        },
+        {
+          version: "2026120801",
+          date: "2026-12-08",
+          items: [
+            "🎟️ <b>로또 구매 한도가 또 늘었어요!</b> 한 회차에 1인 최대 <b>200장 → 300장</b>까지 살 수 있어요. 더 많이 살수록 1등에 가까워져요",
+          ],
+        },
+        {
           version: "2026120710",
           date: "2026-12-07",
           items: [
@@ -19951,10 +20023,17 @@
       //  재산(wealth_*)은 leaderboard 보드가 아니라 서버 함수 wealth_ranking()(saves 테이블의 money/totalEarned 집계)로 가져온다.
       // 개편: 상시 노출은 검배틀·공허·재산(월간 수익) 3개. 나머지(보유금·미니게임·소각·검 강화·현재검)는 "기록"으로 모았다.
       const RANK_CATS = [
-        { id: "sword", subs: [{ period: "sword", label: "⚔️ 배틀" }] },
+        {
+          id: "sword",
+          subs: [
+            { period: "sword", label: "⚔️ 배틀" },
+            { period: "league", label: "🏟️ 주간 리그" },
+            { period: "swordmonthly", label: "🔨 강화" },
+            { period: "swordcurrent", label: "🗡️ 현재검" },
+          ],
+        },
         { id: "void", subs: [{ period: "void", label: "🌌 최고 웨이브" }] },
         { id: "rebirth", subs: [{ period: "rebirth_king", label: "👑 환생왕" }] },
-        { id: "league", subs: [{ period: "league", label: "🏟️ 주간 리그" }] },
         { id: "nh", subs: [{ period: "nh_season", label: "🛸 네온 호드" }] },
         {
           id: "records",
@@ -19964,8 +20043,6 @@
             { period: "weekly", label: "🎮 주간" },
             { period: "monthly", label: "🎮 월간" },
             { period: "burn", label: "🔥 소각" },
-            { period: "swordmonthly", label: "🔨 강화" },
-            { period: "swordcurrent", label: "🗡️ 현재검" },
           ],
         },
       ];
@@ -20397,6 +20474,10 @@
       function updateLeagueButtons() {
         const dock = document.getElementById("rankTopBtn");
         if (dock) dock.classList.toggle("has-badge", !!(leagueStatus && leagueStatus.prize));
+        const swordCat = document.querySelector('#rankCatGrid .rank-cat-btn[data-cat="sword"]');
+        if (swordCat) swordCat.classList.toggle("has-dot", !!(leagueStatus && leagueStatus.prize));
+        const lgTab = document.querySelector('#rankSubTabs .lb-period-tab[data-period="league"]');
+        if (lgTab) lgTab.textContent = "🏟️ 주간 리그" + (leagueStatus && leagueStatus.prize ? " 🎁" : "");
         const btn = document.getElementById("swordBattleLeagueBtn");
         if (btn) {
           btn.style.display = currentUser ? "" : "none";
@@ -20419,7 +20500,7 @@
             let seen = false;
             try { seen = !!sessionStorage.getItem(k); sessionStorage.setItem(k, "1"); } catch (e) {}
             if (!seen)
-              showToast(`🏟️ 지난주 리그 결과가 나왔어요! ${res.prev.size}명 중 ${res.prev.rank}위 · 하단 🏅랭킹 → 주간 리그에서 보상을 받으세요`);
+              showToast(`🏟️ 지난주 리그 결과가 나왔어요! ${res.prev.size}명 중 ${res.prev.rank}위 · 하단 🏅랭킹 → ⚔️검 → 🏟️주간 리그에서 보상을 받으세요`);
           }
         } catch (e) {
         } finally {
@@ -20629,10 +20710,12 @@
           box.innerHTML = "";
         } else {
           box.style.display = "flex";
+          box.dataset.n = String(cat.subs.length);
+          const leaguePrize = !!(leagueStatus && leagueStatus.prize);
           box.innerHTML = cat.subs
             .map(
               (s) =>
-                `<button class="lb-period-tab${s.period === currentLeaderboardPeriod ? " active" : ""}" data-period="${s.period}">${s.label}</button>`,
+                `<button class="lb-period-tab${s.period === currentLeaderboardPeriod ? " active" : ""}" data-period="${s.period}">${s.label}${s.period === "league" && leaguePrize ? " 🎁" : ""}</button>`,
             )
             .join("");
         }
@@ -27774,7 +27857,7 @@
       // =====================================================================
       // 🎟️ 로또: 매일 밤 8시 이월형 추첨
       //   - 서버(Supabase) 함수: lotto.sql (lotto_get_state / lotto_buy / lotto_settle / lotto_claim / lotto_congrats)
-      //   - 추첨·당첨금 계산·한도(회차당 200장)·중복 수령 방지는 전부 서버가 맡고,
+      //   - 추첨·당첨금 계산·한도(회차당 300장)·중복 수령 방지는 전부 서버가 맡고,
       //     이 코드는 화면/연출과 "돈 증감(구매 차감, 당첨금 지급)"만 처리한다.
       //   - 돈(money)은 카지노처럼 money에만 더하고 totalEarned에는 더하지 않는다 (랭킹/환생 점수 왜곡 방지).
       // =====================================================================
@@ -27791,7 +27874,7 @@
           p2: "50000000000000000",
           p3: "1000000000000000",
           p4: "100000000000000",
-          max: 200, // 서버(lotto_get_state)가 내려주는 값이 우선. 이건 서버 응답 전에 쓰는 기본값
+          max: 300, // 서버(lotto_get_state)가 내려주는 값이 우선. 이건 서버 응답 전에 쓰는 기본값
         };
 
         let S = null; // 서버에서 받은 마지막 상태 (lotto_get_state)
