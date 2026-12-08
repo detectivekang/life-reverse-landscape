@@ -1,6 +1,7 @@
 // ===== 인생역전 랜드스케이프 서비스워커 =====
 // 여기서 하는 일 두 가지:
 // 1) PWA 오프라인 셸 캐싱 (홈 화면에 추가했을 때 앱처럼 열리게)
+// 3) 서버 웹 푸시 수신 ('push' 이벤트, 아래) — 앱을 닫아도 오는 진짜 알림. 설정은 PUSH_SETUP.md
 // 2) 로컬(기기 내) 알림 예약 — 진짜 서버 푸시가 아니라, 페이지에서 요청한 시간이 되면
 //    이 서비스워커가 스스로 알림을 띄우는 방식. 브라우저/기기가 완전히 꺼지지 않고
 //    떠 있는 동안만 신뢰할 수 있다 (며칠 뒤까지 100% 보장되는 방식은 아님 — 그건
@@ -62,6 +63,22 @@ self.addEventListener('fetch', (event) => {
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       })
+  );
+});
+
+// 서버(Supabase Edge Function send-push)가 보낸 웹 푸시. 앱/탭을 닫아도 브라우저가 이 서비스워커를 깨워서 알림을 띄운다.
+// payload: { title, body, tag, url }
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(
+    self.registration.showNotification(d.title || '인생역전 랜드스케이프', {
+      body: d.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: d.tag || 'push',
+      data: { url: d.url || './' }
+    })
   );
 });
 

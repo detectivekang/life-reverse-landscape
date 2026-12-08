@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120506";
+        var CURRENT_VERSION = "2026120710";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -2149,6 +2149,17 @@
         box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.45);
         z-index: 30;
       }
+      .dock-btn.has-badge::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 12px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff4d4d;
+        box-shadow: 0 0 0 2px var(--bg-panel, #1a1030);
+      }
       .dock-btn {
         flex: 1 1 0;
         min-width: 0;
@@ -2583,6 +2594,26 @@
       }
       .tutorial-box ul li b {
         color: var(--gold);
+      }
+      /* 검 창의 큰 버튼 3개(강화하기/검 뽑기/전설 합성)는 같은 자리에서 서로 바뀐다.
+         높이가 다르면(강화 문구는 여러 줄, 뽑기는 한 줄) 검이 깨진 순간 아래 버튼이 손가락 밑으로 올라와서
+         연타하다 엉뚱한 버튼이 눌리므로, 셋 다 같은 폭·같은 최소 높이로 고정한다. */
+      #swordEnhanceBtn,
+      #swordCraftBtn,
+      #swordFuseBtn {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 84px;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        line-height: 1.4;
+        font-size: 15px;
+      }
+      #swordEnhanceBtn:not([style*="display: none"]),
+      #swordCraftBtn:not([style*="display: none"]),
+      #swordFuseBtn:not([style*="display: none"]) {
+        display: flex;
       }
       .start-btn {
         background: var(--gold);
@@ -6762,6 +6793,7 @@
             <button class="rank-cat-btn" data-cat="void">🌌 공허</button>
             <button class="rank-cat-btn" data-cat="rebirth">👑 환생왕</button>
             <button class="rank-cat-btn" data-cat="records">📚 기록</button>
+            <button class="rank-cat-btn" data-cat="league" style="grid-column: 1 / -1">🏟️ 주간 리그 (비슷한 실력끼리 최대 30명)</button>
             <button class="rank-cat-btn" data-cat="nh" style="grid-column: 1 / -1">🛸 네온 호드 (콜라보)</button>
           </div>
           <div class="lb-period-tabs" id="rankSubTabs"></div>
@@ -6866,8 +6898,12 @@
             id="loginGateMsg"
             style="display: none; color: #ffb74d; font-weight: bold"
           >
-            🔒 1억원을 넘기려면 구글 로그인이 필요해요. 로그인하면 계속 진행할
-            수 있어요!
+            🎉 1억원 돌파! 여기서부터는 구글 로그인으로 기록을 안전하게 저장해야
+            해요.<br />
+            <span style="font-weight: normal; color: var(--paper)"
+              >지금까지 모은 건 그대로 이어지고, 로그인하면 ⚔️ 검 강화·검
+              배틀, 🏆 랭킹, 🌌 공허 같은 본격 콘텐츠가 열려요.</span
+            >
           </p>
           <p id="loginStatus">
             로그인되어 있지 않습니다 (이 기기에만 저장됩니다)
@@ -7009,18 +7045,10 @@
               화면 오른쪽 아래 <b>🚀 부스터</b> 버튼으로 진행 속도를 극대화할 수
               있습니다
             </li>
-            <li>
-              상단 <b>📅 일일 미션</b>은 매일 자정마다 새로 갱신돼요. 꼭 챙겨서
-              보상을 받아보세요
-            </li>
-            <li>
-              헤더의 <b>⋯ 더보기</b> 메뉴에서 배경음악, 업적, 이름 색상 뽑기,
-              저택 꾸미기, 환생 등을 확인할 수 있어요
-            </li>
             <li>진행바를 가득 채우면 다음 신분으로 승급합니다</li>
             <li>
-              직장인 단계를 끝까지 채우면 <b>② 상가</b> 거리가 열려서
-              가게/건물을 차릴 수 있어요
+              <b>새 기능은 돈을 벌수록 하나씩 열려요.</b> 화면 위쪽의
+              <b>다음 해금 목표</b>를 누르면 무엇이 언제 열리는지 볼 수 있어요
             </li>
           </ul>
           <button class="start-btn" id="startBtn">확인</button>
@@ -7491,6 +7519,13 @@
             style="margin-top: 8px"
           >
             🏅 검배틀 랭킹 보기
+          </button>
+          <button
+            class="close-btn"
+            id="swordBattleLeagueBtn"
+            style="margin-top: 8px"
+          >
+            🏟️ 주간 리그 보기
           </button>
           <button
             class="close-btn"
@@ -8610,9 +8645,13 @@
       // 손해가 아니라 오히려 반가운 보상이 있어야 한다. 이 두 개를 같이 넣는다.
       let loginStreak = 0;
       let lastLoginDayKey = "";
+      let streakGraceKey = ""; // 연속 접속 보호를 마지막으로 쓴 달 (한 달에 1번)
+      const DAILY_LOGIN_COINS = 2; // 접속한 날마다 주는 기본 보상
       const LOGIN_STREAK_REWARDS = {
         3: { coins: 10 },
+        5: { coins: 15 },
         7: { coins: 30, points: 1 },
+        10: { coins: 40 },
         14: { coins: 60, points: 2 },
         30: { coins: 150, points: 5 },
       };
@@ -8620,8 +8659,25 @@
         const today = getDayKey(new Date());
         if (lastLoginDayKey === today) return; // 오늘 이미 카운트함
         const yesterday = getDayKey(new Date(Date.now() - 86400000));
-        loginStreak = lastLoginDayKey === yesterday ? loginStreak + 1 : 1;
+        const twoDaysAgo = getDayKey(new Date(Date.now() - 2 * 86400000));
+        let graceUsed = false;
+        if (lastLoginDayKey === yesterday) {
+          loginStreak += 1;
+        } else if (
+          lastLoginDayKey === twoDaysAgo &&
+          loginStreak >= 3 &&
+          streakGraceKey !== monthKeyNow()
+        ) {
+          // 하루 빠뜨려도 한 달에 한 번은 연속 기록을 지켜준다
+          loginStreak += 1;
+          streakGraceKey = monthKeyNow();
+          graceUsed = true;
+        } else {
+          loginStreak = 1;
+        }
         lastLoginDayKey = today;
+        luckyCoins += DAILY_LOGIN_COINS;
+        if (graceUsed) showToast("🛡️ 하루 쉬었지만 연속 접속이 이어졌어요! (한 달에 1번)");
         const reward = LOGIN_STREAK_REWARDS[loginStreak];
         if (reward) {
           luckyCoins += reward.coins;
@@ -8633,7 +8689,7 @@
             `🔥 ${loginStreak}일 연속 접속! 🎟️${reward.coins}${reward.points ? ` + 특성 포인트 ${reward.points}P` : ""} 획득!`,
           );
         } else if (loginStreak > 1) {
-          showToast(`🔥 ${loginStreak}일 연속 접속 중!`);
+          showToast(`🔥 ${loginStreak}일 연속 접속 중! 🎟️+${DAILY_LOGIN_COINS}`);
         }
       }
       // 하루 이상 자리를 비웠다가 돌아오면, 방치 수입과 별개로 "돌아와줘서 고마움" 보너스 코인 지급
@@ -12272,6 +12328,7 @@
       function renderSwordBattlePanel() {
         const myNameEl = document.getElementById("swordBattleMyName");
         if (!myNameEl) return;
+        try { updateLeagueButtons(); } catch (e) {}
         myNameEl.innerHTML = swordOwned ? getSwordDisplayHtml() : "검이 없어요";
         document.getElementById("swordBattleWinsText").textContent =
           swordBattleWins.toLocaleString("ko-KR");
@@ -13496,6 +13553,10 @@
           );
         });
       }
+      // 큰 버튼이 바뀐 직후(강화 → 파괴 → 뽑기 등) 0.5초 동안은 그 아래 다른 버튼 터치를 무시한다.
+      // 레이아웃이 조금이라도 움직여도, 연타하던 손가락이 검 배틀/랭킹/교체 같은 버튼을 누르지 않게 하는 안전장치.
+      let swordTapGuardUntil = 0;
+      let swordPrimaryKind = "";
       function renderSwordPanel() {
         const iconEl = document.getElementById("swordIcon");
         if (!iconEl) return;
@@ -13558,6 +13619,10 @@
               ? ""
               : "none";
         }
+        const primaryKind =
+          enhanceBtn.style.display !== "none" ? "e" : craftBtn.style.display !== "none" ? "c" : fuseBtn.style.display !== "none" ? "f" : "n";
+        if (swordPrimaryKind && swordPrimaryKind !== primaryKind) swordTapGuardUntil = Date.now() + 500;
+        swordPrimaryKind = primaryKind;
         // 각성 버튼/안내: 메인이 +21강일 때만 나온다
         const awakenBtn = document.getElementById("swordAwakenBtn");
         const awakenInfo = document.getElementById("swordAwakenInfo");
@@ -14039,10 +14104,28 @@
         const lv = employeeLevels2[idx];
         return Math.ceil(job.baseCost * 0.35 * Math.pow(1.22, lv));
       }
-      function clickUpgradeCost(stageIdx) {
-        const up = stages[stageIdx].clickUpgrade;
-        const lv = clickUpgradeLevel[stageIdx];
-        return Math.ceil(up.baseCost * Math.pow(CLICK_UPGRADE_COST_GROWTH, lv));
+      // 클릭 업그레이드는 승급(=자산이 늘어난 것)과 상관없이, "내가 몇 번 샀는지"로만 단계와 비용이 정해진다.
+      // 예전에는 승급할 때마다 화면의 업그레이드가 더 비싼 단계 것으로 자동 교체돼서, 한 번도 안 샀는데도
+      // 자산이 늘면 비용이 확 뛰었다. 이제는 지금 단계의 비용이 다음 단계의 시작 비용에 닿을 때만(= 내가 충분히
+      // 샀을 때만) 다음 단계(더 큰 증가량)로 넘어가므로, 비용 곡선이 끊김 없이 이어진다.
+      function currentClickTier() {
+        let t = 0;
+        for (let s = stages.length - 1; s >= 0; s--) {
+          if ((clickUpgradeLevel[s] | 0) > 0) {
+            t = s; // 이미 산 가장 높은 단계에서 이어간다 (예전 저장 데이터도 그대로)
+            break;
+          }
+        }
+        while (t < stages.length - 1) {
+          const here = stages[t].clickUpgrade.baseCost * Math.pow(CLICK_UPGRADE_COST_GROWTH, clickUpgradeLevel[t] | 0);
+          if (here >= stages[t + 1].clickUpgrade.baseCost) t++;
+          else break;
+        }
+        return t;
+      }
+      function clickUpgradeCost() {
+        const t = currentClickTier();
+        return Math.ceil(stages[t].clickUpgrade.baseCost * Math.pow(CLICK_UPGRADE_COST_GROWTH, clickUpgradeLevel[t] | 0));
       }
       // ===== 거리·상가 시너지 =====
       // 후반에는 월드 수입이 전체의 98% 이상이라 거리·상가 업그레이드가 "의미 없는 것"처럼 느껴졌다.
@@ -14268,6 +14351,16 @@
         totalEarned = softAdd(totalEarned, amount);
         checkStageAdvance();
         flashMoney();
+        // 벽에 갑자기 막히지 않도록, 5천만원을 넘기면 미리 한 번 알려준다
+        if (!currentUser && !window.__preGateWarned && totalEarned >= LOGIN_REQUIRED_THRESHOLD / 2) {
+          window.__preGateWarned = true;
+          try {
+            if (!localStorage.getItem("lrPreGate")) {
+              localStorage.setItem("lrPreGate", "1");
+              showToast("📣 1억원부터는 구글 로그인이 필요해요. 모은 건 그대로 이어져요!");
+            }
+          } catch (e) {}
+        }
         if (!currentUser && totalEarned >= LOGIN_REQUIRED_THRESHOLD) {
           showLoginGate();
         }
@@ -14963,10 +15056,38 @@
       // ----- 본 목표: 공허 → 주문서 → 강화 → 배틀 한 바퀴 (검 콘텐츠가 열린 뒤부터 띠에 계속 보여준다) -----
       const FLOW_GOALS = [
         {
+          id: "flow_sword",
+          icon: "🗡️",
+          name: "검 만들기",
+          need: "⚔️ 검 창에서 검을 만들어요",
+          hint: "아래 ⚔️ 버튼에서 검을 만들 수 있어요. 낮은 단계는 주문서 없이도 잘 올라가요",
+          done: () => swordOwned || swordMonthlyBestLevel > 0,
+          progress: () => 0,
+        },
+        {
+          id: "flow_enhance",
+          icon: "🔨",
+          name: "검 +10 강화",
+          need: () =>
+            `이번 달 최고 +${swordMonthlyBestLevel} / +10 · 단계가 올라갈수록 성공 확률이 내려가요`,
+          hint: "높은 단계에선 주문서를 장전하면 성공 확률이 올라가요. 되돌리기는 필요할 때만 켜세요",
+          done: () => swordMonthlyBestLevel >= 10,
+          progress: () => Math.min(1, swordMonthlyBestLevel / 10),
+        },
+        {
+          id: "flow_battle",
+          icon: "🏅",
+          name: "검배틀 첫 승리",
+          need: "배틀에서 이기면 승점이 올라 등급이 정해져요",
+          hint: "승점이 쌓이면 시즌 등급이 오르고, 시즌 끝에 등급 보상을 우편으로 받아요",
+          done: () => swordBattleWins > 0,
+          progress: () => 0,
+        },
+        {
           id: "flow_void",
           icon: "🌌",
           name: "공허 열기",
-          need: "환생하면 공허맵이 열려요",
+          need: "더 높이 키우려면 공허가 필요해요. 환생하면 열려요",
           hint: "공허를 깨면 검 강화 주문서가 나와요. 환생(우측 상단 ♻️)하면 공허가 열려요",
           done: () => map6Unlocked,
           progress: () => {
@@ -14984,34 +15105,6 @@
             voidBestWave > 0 ||
             swordBoostItems.x15 + swordBoostItems.x20 + swordBoostItems.x25 > 0 ||
             swordMonthlyBestLevel > 0,
-          progress: () => 0,
-        },
-        {
-          id: "flow_sword",
-          icon: "🗡️",
-          name: "검 만들기",
-          need: "⚔️ 검 창에서 검을 만들어요",
-          hint: "아래 ⚔️ 버튼에서 검을 만들 수 있어요",
-          done: () => swordOwned || swordMonthlyBestLevel > 0,
-          progress: () => 0,
-        },
-        {
-          id: "flow_enhance",
-          icon: "🔨",
-          name: "검 +10 강화",
-          need: () =>
-            `이번 달 최고 +${swordMonthlyBestLevel} / +10 · 주문서를 장전하면 성공 확률이 올라가요`,
-          hint: "주문서를 한 번 장전하면 다 쓸 때까지 계속 적용돼요. 되돌리기는 필요할 때만 켜세요",
-          done: () => swordMonthlyBestLevel >= 10,
-          progress: () => Math.min(1, swordMonthlyBestLevel / 10),
-        },
-        {
-          id: "flow_battle",
-          icon: "🏅",
-          name: "검배틀 첫 승리",
-          need: "배틀에서 이기면 승점이 올라 등급이 정해져요",
-          hint: "승점이 쌓이면 시즌 등급이 오르고, 시즌 끝에 등급 보상을 우편으로 받아요",
-          done: () => swordBattleWins > 0,
           progress: () => 0,
         },
       ];
@@ -15094,6 +15187,19 @@
         const moreOnly = list.every((f) => f.where === "more");
         spawnConfettiBurst();
         playSound("levelUp");
+        // 검이 처음 열리는 순간 한 번만 주는 시작 선물 (서버 하루 상한 안의 소량)
+        if (list.some((f) => f.id === "sword") && !discoveryNudges.swordGift) {
+          discoveryNudges.swordGift = true;
+          const give = (kind, n) => {
+            if (swOn()) swGainQueue(kind, n, "d");
+            else if (kind === "rv") swordReviveCharges = Math.min(9999, swordReviveCharges + n);
+            else swordBoostItems[kind] = Math.min(9999, (swordBoostItems[kind] || 0) + n);
+          };
+          give("rv", 1);
+          give("x15", 3);
+          setTimeout(() => showToast("🎁 검 해금 선물! 되돌리기 1 + 주문서 ×1.5 3장"), 1800);
+          saveGame();
+        }
         showToast(
           "🔓 새 콘텐츠 해금! " +
             names +
@@ -15236,6 +15342,80 @@
       // 함께 올려준다. lastSeenPatchVersion이 patchNotes[0].version과 다르면 "안 읽은 공지"로
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
+        {
+          version: "2026120710",
+          date: "2026-12-07",
+          items: [
+            "💪 <b>클릭 업그레이드 비용이 더는 자산을 따라 뛰지 않아요.</b> 예전에는 승급할 때마다 더 비싼 단계의 업그레이드로 자동 교체돼서, 한 번도 안 샀는데도 비용이 확 올랐어요. 이제는 내가 산 횟수에 따라서만 비용이 오르고, 충분히 사야 다음 단계로 넘어가요 (이미 올린 레벨은 그대로예요)",
+          ],
+        },
+        {
+          version: "2026120709",
+          date: "2026-12-07",
+          items: [
+            "🎲 <b>검이 깨져도 같은 자리에서 계속 누를 수 있어요.</b> 강화하기·검 뽑기·전설 합성 버튼을 같은 크기의 같은 자리에 고정해서, 검이 파괴된 순간 아래의 검 배틀/랭킹 버튼이 눌리던 문제를 고쳤어요. 연타하다 새 검을 뽑고 바로 강화를 이어가세요",
+          ],
+        },
+        {
+          version: "2026120708",
+          date: "2026-12-07",
+          items: [
+            "🔔 <b>앱을 닫아도 오는 알림이 준비됐어요.</b> 일일 미션 보상을 받으면 알림을 켤지 물어봐요. 켜면 미션이 열렸을 때, 주간 리그 결과가 나왔을 때 알려드려요 (하루 1회 이하, 설정에서 언제든 끌 수 있어요)",
+          ],
+        },
+        {
+          version: "2026120707",
+          date: "2026-12-07",
+          items: [
+            "🌱 <b>첫 환생 안내가 친절해졌어요.</b> 처음 환생할 때 환생 창에서 '무엇이 유지되고(컬렉션·특성·업적), 무엇을 얻는지(공허 열림·첫 환생 선물 +50P·환생 가속)'를 먼저 보여줘요",
+          ],
+        },
+        {
+          version: "2026120706",
+          date: "2026-12-07",
+          items: [
+            "🏟️ <b>주간 리그가 더 잘 보여요.</b> 하단 🏅랭킹 버튼에 지난주 보상이 있으면 빨간 점이 뜨고, 검 배틀 창에서 내 리그 순위를 바로 보고 눌러서 들어갈 수 있어요. 접속하면 자동으로 리그에 참가돼요",
+          ],
+        },
+        {
+          version: "2026120705",
+          date: "2026-12-07",
+          items: [
+            "🏟️ <b>주간 검배틀 리그가 생겼어요!</b> 랭킹 → 🏟️ 주간 리그에서 확인해요. 검 실력이 비슷한 사람끼리 최대 30명이 한 팀이 되어, 한 주(월~일) 동안 검 배틀 승점을 가장 많이 올린 순서로 겨뤄요",
+            "🎁 주가 끝나면 팀 순위에 따라 보상이 나와요. 1위 코인 30 + 되돌리기 3 + 주문서 ×2.5 + 검 배틀 5회, 2·3위·10위 안·참가자도 각각 보상이 있어요 (팀이 5명 미만이면 참가 보상만)",
+          ],
+        },
+        {
+          version: "2026120704",
+          date: "2026-12-07",
+          items: [
+            "📍 <b>랭킹에 '내 주변 순위'가 생겼어요.</b> 상위 20명 밖이어도 내 위아래 3명과, 바로 위 사람까지 남은 격차를 볼 수 있어요",
+          ],
+        },
+        {
+          version: "2026120703",
+          date: "2026-12-07",
+          items: [
+            "🗡️ <b>검이 열린 뒤 목표 순서를 바꿨어요.</b> 이제 검 만들기 → +10 강화 → 첫 배틀 승리가 먼저, 공허·주문서는 그다음 단계로 안내돼요. 낮은 단계는 주문서 없이도 올라가니까 바로 시작해 보세요",
+            "🎁 앞으로 처음 검이 열리는 분께는 시작 선물(되돌리기 1 + 주문서 ×1.5 3장)을 드려요",
+          ],
+        },
+        {
+          version: "2026120702",
+          date: "2026-12-07",
+          items: [
+            "🔓 <b>1억원 로그인 안내가 친절해졌어요.</b> 5천만원을 넘기면 미리 알려주고, 로그인 창에도 로그인하면 열리는 콘텐츠(검 강화·배틀·랭킹·공허)를 보여줘요",
+          ],
+        },
+        {
+          version: "2026120701",
+          date: "2026-12-07",
+          items: [
+            "🎁 <b>일일 미션을 전부 받으면 완료 보너스가 나와요.</b> 코인 3 + 돈, 검이 열린 분은 되돌리기 1 + 주문서 ×1.5 1장 + 검 배틀 1회까지 받아요",
+            "🔥 <b>연속 접속이 더 너그러워졌어요.</b> 접속하는 날마다 코인 +2, 5일·10일째 보너스가 새로 생겼고, 3일 이상 이어온 연속 접속은 <b>한 달에 한 번 하루를 빠뜨려도</b> 이어져요",
+            "📖 가이드 글을 정리했어요. 아직 열리지 않은 기능 설명은 빼고, 새 기능은 돈을 벌수록 하나씩 열린다는 안내로 바꿨어요",
+          ],
+        },
         {
           version: "2026120506",
           date: "2026-12-05",
@@ -16678,10 +16858,10 @@
       }
 
       function renderUpgrade() {
-        const stage = stages[stageIndex];
-        const cu = stage.clickUpgrade;
-        const cost = clickUpgradeCost(stageIndex);
-        const lv = clickUpgradeLevel[stageIndex];
+        const tier = currentClickTier();
+        const cu = stages[tier].clickUpgrade;
+        const cost = clickUpgradeCost();
+        const lv = clickUpgradeLevel[tier] | 0;
         const affordable = money >= cost;
         const slot = document.getElementById("upgradeSlot");
         let card = document.getElementById("upgradeCard");
@@ -16702,10 +16882,11 @@
             initAudio();
             // 클릭 시점에 스테이지/비용을 다시 계산해서, 화면이 아직 갱신되기 전이라도
             // 항상 최신 값으로 결제되도록 한다.
-            const liveCost = clickUpgradeCost(stageIndex);
+            const liveTier = currentClickTier();
+            const liveCost = clickUpgradeCost();
             if (money < liveCost) return;
             money -= liveCost;
-            clickUpgradeLevel[stageIndex]++;
+            clickUpgradeLevel[liveTier] = (clickUpgradeLevel[liveTier] | 0) + 1;
             playSound("coin");
             render();
           });
@@ -17095,6 +17276,18 @@
         initAudio();
         craftNewSword();
       });
+      // 캡처 단계에서 가로채서, 보호 시간 안에는 큰 버튼 3개 외의 버튼이 눌리지 않게 한다
+      document.getElementById("swordModal").addEventListener(
+        "click",
+        (e) => {
+          if (Date.now() >= swordTapGuardUntil) return;
+          const b = e.target.closest && e.target.closest("button");
+          if (!b || b.id === "swordEnhanceBtn" || b.id === "swordCraftBtn" || b.id === "swordFuseBtn") return;
+          e.stopPropagation();
+          e.preventDefault();
+        },
+        true,
+      );
       document
         .getElementById("openSwordBattleBtn")
         .addEventListener("click", () => {
@@ -19285,7 +19478,12 @@
         const el = document.getElementById("prestigeExtra");
         if (!el) return;
         const f = getFateCard();
-        el.innerHTML = `🎴 현재 운명: ${f ? `<b>${f.icon} ${f.name}</b> — ${f.desc}` : "없음"}<br>🗓️ 시즌 종료까지 <b>${getSeasonDaysLeft()}일</b> (매월 1일 0시 자동 환생) · 🏛️ 명예 배율 x${getHonorMult().toFixed(3)}`;
+        // 평생 첫 환생 앞에서는 "무엇이 사라지고, 무엇을 얻는지"를 먼저 보여준다 (환생을 겁내서 안 누르고 떠나지 않게)
+        const firstBox =
+          rebirthCount === 0
+            ? `<div style="background:#1d2f1f; border:1px solid #2f6b45; border-radius:8px; padding:8px 10px; margin-bottom:8px; color:#bff5c9;"><b>🌱 첫 환생 안내</b><br>• 돈과 사업장은 처음부터 다시 시작해요 (컬렉션·특성·업적은 그대로!)<br>• 🌌 <b>공허 맵이 열려요</b> — 여기서 검 강화 주문서와 되돌리기를 얻어요<br>• 🎁 첫 환생 선물 특성 포인트 <b>+50P</b><br>• ⚡ 환생 직후 ${Math.round(REBIRTH_BOOST_MS / 60000)}분 동안 수입·클릭 ×${REBIRTH_BOOST_MULT}로 빠르게 다시 올라와요</div>`
+            : "";
+        el.innerHTML = firstBox + `🎴 현재 운명: ${f ? `<b>${f.icon} ${f.name}</b> — ${f.desc}` : "없음"}<br>🗓️ 시즌 종료까지 <b>${getSeasonDaysLeft()}일</b> (매월 1일 0시 자동 환생) · 🏛️ 명예 배율 x${getHonorMult().toFixed(3)}`;
       }
       function seasonTick() {
         if (!seasonUiReady) return;
@@ -19576,7 +19774,12 @@
         </button>
       </div>`;
           })
-          .join("");
+          .join("") +
+          `<div class="daily-row ${dailyMissionsClaimed.all ? "claimed" : ""}">
+        <div class="daily-row-top"><span class="daily-name">🎁 오늘 미션 전부 완료 보너스</span></div>
+        <div style="font-size:11px;color:var(--paper-dim);margin:4px 0;">${dailyAllClearRewardText()}</div>
+        <div style="font-size:11.5px;font-weight:bold;">${dailyMissionsClaimed.all ? "✅ 수령 완료" : `${visibleDailyMissions().filter((m) => dailyMissionsClaimed[m.id]).length}/${visibleDailyMissions().length} 완료 · 마지막 미션을 받으면 자동 지급`}</div>
+      </div>`;
         list.querySelectorAll(".daily-claim-btn").forEach((btn) => {
           btn.addEventListener("click", () =>
             claimDailyMission(btn.getAttribute("data-id")),
@@ -19590,6 +19793,33 @@
         document.getElementById("dailyModal").classList.add("show");
       }
 
+      // 오늘 미션을 전부 받으면 한 번 더 주는 완료 보너스 (검 콘텐츠가 열린 유저는 되돌리기·주문서·배틀 횟수도)
+      function visibleDailyMissions() {
+        return dailyMissions.filter((m) => !m.hidden || !m.hidden());
+      }
+      function dailyAllClearRewardText() {
+        const sword = !!(uiUnlocks && uiUnlocks.sword);
+        return `🎟️ 코인 3 + ${formatWon(getDailyMissionReward() * 3)}원` + (sword ? " + 되돌리기 1 + 주문서 ×1.5 1장 + 검 배틀 1회" : "");
+      }
+      function claimDailyAllClearIfDone() {
+        if (dailyMissionsClaimed.all) return;
+        if (!visibleDailyMissions().every((m) => dailyMissionsClaimed[m.id])) return;
+        dailyMissionsClaimed.all = true;
+        luckyCoins += 3;
+        addMoney(getDailyMissionReward() * 3);
+        if (uiUnlocks && uiUnlocks.sword) {
+          const give = (kind, n) => {
+            if (swOn()) swGainQueue(kind, n, "d");
+            else if (kind === "rv") swordReviveCharges = Math.min(9999, swordReviveCharges + n);
+            else swordBoostItems[kind] = Math.min(9999, (swordBoostItems[kind] || 0) + n);
+          };
+          give("rv", 1);
+          give("x15", 1);
+          addSwordBattleTickets(1);
+          try { renderSwordPanel(); } catch (e) {}
+        }
+        showToast("🎉 오늘 미션 전부 완료! 완료 보너스를 받았어요");
+      }
       function claimDailyMission(id) {
         checkDailyRollover();
         const m = dailyMissions.find((x) => x.id === id);
@@ -19604,6 +19834,8 @@
         addMoney(reward);
         spawnConfettiBurst();
         showToast(`✅ 일일 미션 완료! +${formatWon(reward)}원`);
+        claimDailyAllClearIfDone();
+        setTimeout(maybeAskPushPermission, 2500);
         renderDailyModal();
         render();
         saveGame();
@@ -19722,6 +19954,7 @@
         { id: "sword", subs: [{ period: "sword", label: "⚔️ 배틀" }] },
         { id: "void", subs: [{ period: "void", label: "🌌 최고 웨이브" }] },
         { id: "rebirth", subs: [{ period: "rebirth_king", label: "👑 환생왕" }] },
+        { id: "league", subs: [{ period: "league", label: "🏟️ 주간 리그" }] },
         { id: "nh", subs: [{ period: "nh_season", label: "🛸 네온 호드" }] },
         {
           id: "records",
@@ -19749,7 +19982,8 @@
           period === "wealth_money" ||
           period === "wealth_monthly" ||
           period === "nh_season" ||
-          period === "rebirth_king"
+          period === "rebirth_king" ||
+          period === "league"
         );
       }
       function wealthKindOf(period) {
@@ -20075,9 +20309,237 @@
           );
         }
       }
+      // ===== 주간 검배틀 리그 (서버 함수 league_get / league_claim, 설치: weekly_league.sql) =====
+      // 같은 실력끼리 최대 30명이 한 팀. 그 주에 올린 검배틀 승점으로 겨루고, 지난주 결과는 한 번 보상을 받는다.
+      // 점수는 서버가 승점 장부 변화로 직접 계산한다 (앱이 점수를 보내지 않음).
+      const LEAGUE_REWARDS = {
+        champ: { label: "🥇 1위", coins: 30, rv: 3, x25: 1, tickets: 5 },
+        silver: { label: "🥈 2위", coins: 20, rv: 2, x20: 1, tickets: 3 },
+        bronze: { label: "🥉 3위", coins: 15, rv: 2, x15: 2, tickets: 2 },
+        top10: { label: "🏅 4~10위", coins: 8, rv: 1, x15: 1 },
+        join: { label: "🎟️ 참가", coins: 3 },
+      };
+      function leagueRewardText(r) {
+        if (!r) return "";
+        const parts = [];
+        if (r.coins) parts.push(`🎟️ 코인 ${r.coins}`);
+        if (r.rv) parts.push(`되돌리기 ${r.rv}`);
+        if (r.x15) parts.push(`주문서 ×1.5 ${r.x15}장`);
+        if (r.x20) parts.push(`주문서 ×2 ${r.x20}장`);
+        if (r.x25) parts.push(`주문서 ×2.5 ${r.x25}장`);
+        if (r.tickets) parts.push(`검 배틀 ${r.tickets}회`);
+        return parts.join(" + ");
+      }
+      let leagueMissingUntil = 0;
+      let leagueCache = null;
+      function fetchLeague(force, maxAgeMs) {
+        if (!db || !currentUser || Date.now() < leagueMissingUntil) return Promise.resolve(null);
+        if (!force && leagueCache && Date.now() - leagueCache.at < (maxAgeMs || 8000)) return leagueCache.promise;
+        const promise = (async () => {
+          try {
+            const { data, error } = await db.rpc("league_get", { p_blocklist: Array.from(RANK_BLOCKLIST) });
+            if (error) throw error;
+            return data && data.ok ? data : null;
+          } catch (e) {
+            if (
+              e &&
+              (e.code === "PGRST202" ||
+                e.code === "42883" ||
+                /could not find the function|does not exist/i.test(e.message || ""))
+            )
+              leagueMissingUntil = Date.now() + 600000;
+            return null;
+          }
+        })();
+        leagueCache = { at: Date.now(), promise };
+        promise.then((r) => {
+          if (r === null && leagueCache && leagueCache.promise === promise) leagueCache = null;
+        });
+        return promise;
+      }
+      function leagueEndsText(sec) {
+        sec = Math.max(0, Number(sec) || 0);
+        const d = Math.floor(sec / 86400),
+          h = Math.floor((sec % 86400) / 3600),
+          m = Math.floor((sec % 3600) / 60);
+        return d > 0 ? `${d}일 ${h}시간` : h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+      }
+      function applyLeagueReward(tier) {
+        const r = LEAGUE_REWARDS[tier];
+        if (!r) return;
+        if (r.coins) luckyCoins += r.coins;
+        const give = (kind, n) => {
+          if (!n) return;
+          if (swOn()) swGainQueue(kind, n, "d");
+          else if (kind === "rv") swordReviveCharges = Math.min(9999, swordReviveCharges + n);
+          else swordBoostItems[kind] = Math.min(9999, (swordBoostItems[kind] || 0) + n);
+        };
+        give("rv", r.rv);
+        give("x15", r.x15);
+        give("x20", r.x20);
+        give("x25", r.x25);
+        if (r.tickets) addSwordBattleTickets(r.tickets);
+        try { renderSwordPanel(); } catch (e) {}
+        saveGame();
+      }
+      // ----- 리그 노출: 하단 랭킹 버튼 빨간 점 / 검 배틀 창 내 순위 / 접속 시 지난주 결과 안내 -----
+      // league_get 은 처음 부르면 자동 참가시키므로, 접속할 때 불러두면 그 주 처음부터 점수가 쌓인다.
+      let leagueStatus = null; // { text, prize }
+      function leagueStatusFrom(res) {
+        if (!res) return null;
+        const prize = !!(res.prev && res.prev.tier && res.prev.tier !== "none");
+        let text = "";
+        if (res.status === "ineligible") text = "검을 만들면 참가해요";
+        else if (res.my_rank)
+          text = `${res.my_rank}/${res.size}위 · ${res.my_score >= 0 ? "+" : ""}${res.my_score}점`;
+        return { text, prize };
+      }
+      function updateLeagueButtons() {
+        const dock = document.getElementById("rankTopBtn");
+        if (dock) dock.classList.toggle("has-badge", !!(leagueStatus && leagueStatus.prize));
+        const btn = document.getElementById("swordBattleLeagueBtn");
+        if (btn) {
+          btn.style.display = currentUser ? "" : "none";
+          btn.textContent =
+            "🏟️ 주간 리그" +
+            (leagueStatus && leagueStatus.text ? ` · ${leagueStatus.text}` : " 보기") +
+            (leagueStatus && leagueStatus.prize ? " 🎁" : "");
+        }
+      }
+      let leagueRefreshing = false;
+      async function refreshLeagueStatus() {
+        if (leagueRefreshing || !currentUser || !db || deviceDisplaced || accountBanned) return;
+        leagueRefreshing = true;
+        try {
+          const res = await fetchLeague(false, 120000);
+          leagueStatus = leagueStatusFrom(res);
+          updateLeagueButtons();
+          if (res && res.prev && res.prev.tier && res.prev.tier !== "none") {
+            const k = "lrLeagueToast_" + res.prev.week;
+            let seen = false;
+            try { seen = !!sessionStorage.getItem(k); sessionStorage.setItem(k, "1"); } catch (e) {}
+            if (!seen)
+              showToast(`🏟️ 지난주 리그 결과가 나왔어요! ${res.prev.size}명 중 ${res.prev.rank}위 · 하단 🏅랭킹 → 주간 리그에서 보상을 받으세요`);
+          }
+        } catch (e) {
+        } finally {
+          leagueRefreshing = false;
+        }
+      }
+      setInterval(() => {
+        if (currentUser && !document.hidden) refreshLeagueStatus();
+      }, 10 * 60 * 1000);
+      document
+        .getElementById("swordBattleLeagueBtn")
+        .addEventListener("click", () => {
+          document.getElementById("swordBattleModal").classList.remove("show");
+          currentLeaderboardPeriod = "league";
+          document.getElementById("rankModal").classList.add("show");
+          renderRankModal();
+          startLeaderboardAutoRefresh();
+        });
+      let leagueClaiming = false;
+      async function claimLeagueReward(week) {
+        if (leagueClaiming || !db || !currentUser) return;
+        leagueClaiming = true;
+        try {
+          const { data, error } = await db.rpc("league_claim", { p_week: week });
+          if (error) throw error;
+          if (!data || !data.ok) {
+            showToast(data && data.err === "already" ? "이미 받은 보상이에요" : "지금은 받을 수 없어요");
+          } else {
+            applyLeagueReward(data.tier);
+            const r = LEAGUE_REWARDS[data.tier];
+            spawnConfettiBurst();
+            showToast(r ? `🏟️ 리그 보상! ${data.size}명 중 ${data.rank}위 · ${leagueRewardText(r)}` : `🏟️ 지난주 리그가 정산됐어요 (${data.size}명 중 ${data.rank}위)`);
+          }
+        } catch (e) {
+          showToast("보상을 받지 못했어요. 잠시 뒤 다시 시도해 주세요");
+        } finally {
+          leagueClaiming = false;
+          leagueCache = null;
+          refreshLeagueStatus();
+          if (currentLeaderboardPeriod === "league") {
+            renderLeagueCard();
+            renderLeagueList();
+          }
+        }
+      }
+      async function renderLeagueCard() {
+        const card = document.getElementById("myRankCard");
+        card.innerHTML = `
+    <span class="my-rank-icon">🏟️</span>
+    <div style="flex:1;">
+      <div class="my-rank-name">주간 검배틀 리그 <span style="font-size:10px; color:var(--paper-dim); font-weight:normal;">(월요일 00시 정산)</span></div>
+      <div class="my-rank-sub">검 실력이 비슷한 사람끼리 최대 30명이 한 팀이에요. 이번 주에 검 배틀 승점을 가장 많이 올리면 1위!</div>
+      <div class="my-rank-sub" id="myRankPosition" style="color:var(--gold);">내 팀을 불러오는 중...</div>
+    </div>
+  `;
+        if (!currentUser) {
+          document.getElementById("myRankPosition").textContent = "로그인하면 리그에 참가할 수 있어요.";
+          return;
+        }
+        const res = await fetchLeague(false);
+        if (currentLeaderboardPeriod !== "league") return;
+        const el = document.getElementById("myRankPosition");
+        if (!el) return;
+        if (!res)
+          el.textContent = Date.now() < leagueMissingUntil ? "🚧 준비 중이에요. 조금만 기다려주세요!" : "리그를 불러오지 못했어요.";
+        else if (res.status === "ineligible") el.textContent = "⚔️ 검을 만들면 리그에 자동으로 참가해요!";
+        else
+          el.textContent = `📍 내 팀 ${res.size}명 중 ${res.my_rank}위 · 이번 주 ${res.my_score >= 0 ? "+" : ""}${res.my_score}점 · 정산까지 ${leagueEndsText(res.ends_in)}`;
+      }
+      async function renderLeagueList() {
+        const lbEl = document.getElementById("leaderboardList");
+        if (!currentUser) {
+          lbEl.innerHTML = `<p style="font-size:11px; color:var(--paper-dim);">구글 로그인을 하면 주간 리그에 참가할 수 있어요.</p>`;
+          return;
+        }
+        lbEl.innerHTML = `<p style="font-size:11px; color:var(--paper-dim);">불러오는 중...</p>`;
+        const res = await fetchLeague(false);
+        if (currentLeaderboardPeriod !== "league") return;
+        if (!res) {
+          lbEl.innerHTML = `<p style="font-size:11px; color:var(--paper-dim);">${Date.now() < leagueMissingUntil ? "🚧 리그를 준비 중이에요." : "리그를 불러오지 못했어요."}</p>`;
+          return;
+        }
+        if (res.status === "ineligible") {
+          lbEl.innerHTML = `<p style="font-size:11px; color:var(--paper-dim);">⚔️ 검 강화 콘텐츠가 열리면 자동으로 참가해요. 검을 만들고 배틀에서 승점을 올려보세요!</p>`;
+          return;
+        }
+        let html = "";
+        const prev = res.prev;
+        if (prev && prev.tier && prev.tier !== "none") {
+          const r = LEAGUE_REWARDS[prev.tier];
+          html += `<div style="border:2px solid var(--gold); background:rgba(255,200,60,0.08); border-radius:12px; padding:10px 12px; margin:0 0 10px; text-align:left; line-height:1.5;">
+        <div style="font-weight:bold; font-size:13px;">🎁 지난주 리그 결과: ${prev.size}명 중 ${prev.rank}위 (${prev.score >= 0 ? "+" : ""}${prev.score}점)</div>
+        <div style="font-size:11.5px; margin:4px 0 8px; color:var(--paper-dim);">${r ? `${r.label} 보상 · ${escapeHtml(leagueRewardText(r))}` : ""}</div>
+        <button class="start-btn" id="leagueClaimBtn" style="display:block; width:100%; padding:10px; font-size:14px;">🎁 보상 받기</button>
+      </div>`;
+        }
+        const rows = (res.members || [])
+          .map((p) => {
+            const mine = currentUser && p.user_id === currentUser.uid;
+            const color = safeCssColor(p.name_color);
+            const sc = Number(p.score) || 0;
+            const medal = p.rank === 1 ? "🥇 " : p.rank === 2 ? "🥈 " : p.rank === 3 ? "🥉 " : "";
+            return `<div class="lb-row${mine ? " me" : ""}"><span class="lb-rank">${p.rank}</span><span class="lb-name"${color ? ` style="color:${color};font-weight:bold;"` : ""}>${p.mansion_icon ? escapeHtml(p.mansion_icon) + " " : ""}${escapeHtml(p.name || "이름 없음")}${mine ? " (나)" : ""}</span><span class="lb-tier">${medal}⚔️ ${sc >= 0 ? "+" : ""}${sc.toLocaleString("ko-KR")}점</span></div>`;
+          })
+          .join("");
+        html += rows || `<p style="font-size:11px; color:var(--paper-dim);">아직 팀원이 없어요.</p>`;
+        if ((res.size || 0) < 5)
+          html += `<p style="font-size:11px; color:var(--paper-dim); margin-top:8px;">👥 팀이 5명 이상 모여야 순위 보상이 나와요. 지금은 ${res.size}명이에요 (참가 보상은 받아요).</p>`;
+        html += `<div style="font-size:11px; color:var(--paper-dim); margin-top:10px; line-height:1.6;">
+      <b>🎁 주간 보상 (다음 월요일 이후 받기)</b><br>
+      ${["champ", "silver", "bronze", "top10", "join"].map((k) => `${LEAGUE_REWARDS[k].label}: ${escapeHtml(leagueRewardText(LEAGUE_REWARDS[k]))}`).join("<br>")}<br>
+      <span>※ 점수는 이번 주 검 배틀 승점의 순증가예요 (승 +5 / 패 -5). 배틀 기록이 서버에 반영되기까지 조금 걸릴 수 있어요.</span></div>`;
+        lbEl.innerHTML = html;
+        const btn = document.getElementById("leagueClaimBtn");
+        if (btn && prev) btn.addEventListener("click", () => claimLeagueReward(prev.week));
+      }
       async function renderWealthCard(period) {
         if (period === "rebirth_king") return renderRebirthCard();
         if (period === "nh_season") return renderNhCard();
+        if (period === "league") return renderLeagueCard();
         const card = document.getElementById("myRankCard");
         const kind = wealthKindOf(period),
           isMoney = kind === "money";
@@ -20111,6 +20573,7 @@
       async function renderWealthList(period) {
         if (period === "rebirth_king") return renderRebirthList();
         if (period === "nh_season") return renderNhList();
+        if (period === "league") return renderLeagueList();
         const lbEl = document.getElementById("leaderboardList");
         const kind = wealthKindOf(period),
           icon = kind === "money" ? "💰" : "📈";
@@ -20419,6 +20882,7 @@
           wealth_monthly: "월간 수익",
           nh_season: "네온 호드",
           rebirth_king: "환생왕",
+          league: "주간 리그",
         };
         const periodLabel = periodLabels[currentLeaderboardPeriod] || "";
         if (!currentUser) {
@@ -20560,6 +21024,109 @@
       }
 
       // 상위 10명 목록 밖에 있을 때, 목록 맨 아래에 구분선과 함께 "나"의 실제 순위를 이어서 보여준다.
+      // ===== 내 주변 순위 (내 위아래 3명) =====
+      // 서버 함수 leaderboard_around / sword_rank_around 가 없으면(미설치) 조용히 건너뛴다.
+      let lbAroundMissingUntil = 0;
+      const lbAroundCache = {};
+      const AROUND_PERIODS = ["weekly", "monthly", "burn", "void", "sword", "swordmonthly", "swordcurrent"];
+      function fetchAroundRows(period) {
+        if (!db || !currentUser || Date.now() < lbAroundMissingUntil || !AROUND_PERIODS.includes(period))
+          return Promise.resolve(null);
+        const key = period + "|" + currentUser.uid;
+        const hit = lbAroundCache[key];
+        if (hit && Date.now() - hit.at < 15000) return hit.promise;
+        const promise = (async () => {
+          try {
+            let res;
+            if (period === "swordmonthly" || period === "swordcurrent") {
+              res = await db.rpc("sword_rank_around", {
+                p_kind: period === "swordcurrent" ? "current" : "monthly",
+                p_me: currentUser.uid,
+                p_blocklist: Array.from(RANK_BLOCKLIST),
+                p_range: 3,
+              });
+            } else {
+              const colName = getLeaderboardCollectionName(period);
+              res = await db.rpc("leaderboard_around", {
+                p_board: colName,
+                p_mode: "amount",
+                p_since: null,
+                p_limit: rankLimitForBoard(colName),
+                p_blocklist: Array.from(RANK_BLOCKLIST),
+                p_max_sword: SWORD_MAX_POWER,
+                p_positive: period === "void" || period === "sword",
+                p_me: currentUser.uid,
+                p_range: 3,
+              });
+            }
+            if (res.error) throw res.error;
+            const data = res.data;
+            if (!data || !data.ok || !Array.isArray(data.rows)) return null;
+            const sortField = getLeaderboardSortField(period);
+            return data.rows.map((row) => {
+              const raw = { id: row.user_id, ...toCamelRow(row) };
+              return {
+                uid: raw.id,
+                ...raw,
+                rank: Number(row.rank),
+                amount:
+                  sortField === "swordLevel"
+                    ? raw.swordLevel || 0
+                    : fromBigStorable(raw.amount),
+              };
+            });
+          } catch (e) {
+            if (
+              e &&
+              (e.code === "PGRST202" ||
+                e.code === "42883" ||
+                /could not find the function|does not exist/i.test(e.message || ""))
+            )
+              lbAroundMissingUntil = Date.now() + 600000;
+            return null;
+          }
+        })();
+        lbAroundCache[key] = { at: Date.now(), promise };
+        promise.then((r) => {
+          if (r === null && lbAroundCache[key] && lbAroundCache[key].promise === promise)
+            delete lbAroundCache[key];
+        });
+        return promise;
+      }
+      function aroundValueHtml(period, p, total) {
+        const amt = p.amount || 0;
+        if (period === "burn") return `🔥 ${formatWon(amt)}원 소각`;
+        if (period === "void")
+          return `${seasonGradeTag(p.rank, total)}🌌 ${amt.toLocaleString("ko-KR")}웨이브`;
+        if (period === "sword")
+          return `${seasonGradeTag(p.rank, total)}⚔️ ${amt.toLocaleString("ko-KR")}점`;
+        if (period === "swordmonthly") return `${swordMiniImg(amt)} ${swordPowerHtml(amt)}`;
+        if (period === "swordcurrent") {
+          const lv = p.swordLevel || 0;
+          return `${swordMiniImg(lv)} ${swordPowerHtml(lv)} ${getSwordPowerName(lv)}`;
+        }
+        return `${formatWon(amt)}원`;
+      }
+      function aroundRowEl(period, p, total) {
+        const el = document.createElement("div");
+        el.className = "lb-row";
+        const color = safeCssColor(p.nameColor);
+        el.innerHTML = `<span class="lb-rank">${p.rank}</span><span class="lb-name"${color ? ` style="color:${color};font-weight:bold;"` : ""}>${p.mansionIcon ? escapeHtml(p.mansionIcon) + " " : ""}${escapeHtml(p.name || "이름 없음")}</span><span class="lb-tier">${aroundValueHtml(period, p, total)}</span>`;
+        return el;
+      }
+      // 바로 위 사람까지 얼마 남았는지 한 줄로 알려준다 (동점이거나 계산이 안 되면 null)
+      function aroundGapText(period, above, me) {
+        if (!above || !me) return null;
+        const diff = Number(above.amount) - Number(me.amount);
+        if (!isFinite(diff) || diff <= 0) return null;
+        let what;
+        if (period === "void") what = `${diff.toLocaleString("ko-KR")}웨이브`;
+        else if (period === "sword") what = `${diff.toLocaleString("ko-KR")}점`;
+        else if (period === "swordmonthly" || period === "swordcurrent") what = `${diff.toLocaleString("ko-KR")}단계`;
+        else what = `${formatWon(diff)}원`;
+        return `📈 바로 위 ${above.rank}위까지 ${what}!`;
+      }
+
       async function appendMyRankRowIfOutsideTop(lbEl, period, isBurn) {
         const info = await fetchMyRankInfo(period);
         if (!info || info.rank === null || info.rank <= LEADERBOARD_TOP_N)
@@ -20587,8 +21154,30 @@
             period === "weekly" ? weeklyWinnings : monthlyWinnings;
           row.innerHTML = `<span class="lb-rank">${info.rank}</span><span class="lb-name">${escapeHtml(currentUser.name)} (나)</span><span class="lb-tier">${formatWon(myAmount)}원</span>`;
         }
+        let around = null;
+        try {
+          around = await fetchAroundRows(period);
+        } catch (e) {}
+        if (currentLeaderboardPeriod !== period) return;
         lbEl.appendChild(divider);
+        const above = around ? around.filter((x) => x.rank < info.rank) : [];
+        const below = around ? around.filter((x) => x.rank > info.rank) : [];
+        above.forEach((x) => lbEl.appendChild(aroundRowEl(period, x, info.total)));
         lbEl.appendChild(row);
+        below.forEach((x) => lbEl.appendChild(aroundRowEl(period, x, info.total)));
+        const gap = around
+          ? aroundGapText(
+              period,
+              above.length ? above[above.length - 1] : null,
+              around.find((x) => x.rank === info.rank),
+            )
+          : null;
+        if (gap) {
+          const g = document.createElement("div");
+          g.style.cssText = "text-align:center; font-size:11px; color:var(--gold); margin:6px 0 2px; font-weight:bold;";
+          g.textContent = gap;
+          lbEl.appendChild(g);
+        }
       }
 
       // 랭킹 기간이 바뀔 때(대분류/세부 탭 클릭 공통)
@@ -23517,6 +24106,8 @@
           if (window.lrBoot) window.lrBoot.done();
           if (window.Lotto) window.Lotto.onLogin();
           syncAdminGrants();
+          setTimeout(refreshLeagueStatus, 4000);
+          setTimeout(subscribePush, 6000);
         });
       }
 
@@ -25977,6 +26568,79 @@
         });
       }
 
+      // ===== 서버 웹 푸시 (앱을 닫아도 오는 알림) =====
+      // PUSH_VAPID_PUBLIC_KEY 는 PUSH_SETUP.md 의 1단계에서 만든 "공개키"를 붙여 넣는다. 비어 있으면 이 기능은 꺼진 채로 동작한다(기존 알림만).
+      const PUSH_VAPID_PUBLIC_KEY = "";
+      function pushSupported() {
+        return !!(
+          PUSH_VAPID_PUBLIC_KEY &&
+          !window.LR_STORE &&
+          typeof Notification !== "undefined" &&
+          "serviceWorker" in navigator &&
+          "PushManager" in window
+        );
+      }
+      function urlB64ToUint8Array(b64) {
+        const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+        const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+        return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      // 알림 권한이 있고 로그인했으면 이 기기를 서버에 등록한다 (이미 등록돼 있으면 접속 시각만 갱신). 여러 번 불러도 안전.
+      async function subscribePush() {
+        if (!pushSupported() || !currentUser || !db || Notification.permission !== "granted") return false;
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const key = urlB64ToUint8Array(PUSH_VAPID_PUBLIC_KEY);
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+          const j = sub.toJSON();
+          if (!j.endpoint || !j.keys) return false;
+          const { data, error } = await db.rpc("push_subscribe", {
+            p_endpoint: j.endpoint,
+            p_p256dh: j.keys.p256dh,
+            p_auth: j.keys.auth,
+          });
+          return !error && !!(data && data.ok);
+        } catch (e) {
+          // 예전 키로 만든 구독이 남아 있으면 지우고 다음 접속 때 다시 시도한다
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            const old = await reg.pushManager.getSubscription();
+            if (old) await old.unsubscribe();
+          } catch (e2) {}
+          return false;
+        }
+      }
+      // 보상을 받은 직후(첫 일일 미션 완료)에 한 번만, 알림을 켤지 물어본다.
+      function maybeAskPushPermission() {
+        try {
+          if (!pushSupported() || !currentUser) return;
+          if (Notification.permission !== "default" || localStorage.getItem("lrPushAsked")) return;
+          if (document.getElementById("pushAskCard")) return;
+          localStorage.setItem("lrPushAsked", "1");
+          const card = document.createElement("div");
+          card.id = "pushAskCard";
+          card.style.cssText =
+            "position:fixed; left:12px; right:12px; bottom:80px; z-index:99999; background:#1d2740; border:2px solid var(--gold-dim, #b8892b); border-radius:12px; padding:12px; color:#fff; font-size:13px; line-height:1.5; box-shadow:0 6px 24px rgba(0,0,0,.5);";
+          card.innerHTML = `<div style="font-weight:bold; margin-bottom:6px;">🔔 알림을 받아볼까요?</div><div style="font-size:12px; color:var(--paper-dim, #bbb); margin-bottom:10px;">앱을 닫아도 <b>미션이 열렸을 때</b>, <b>주간 리그 결과가 나왔을 때</b> 알려드려요. 하루에 한 번 이하로만 보내고, 설정에서 언제든 끌 수 있어요.</div><div style="display:flex; gap:8px;"><button id="pushAskYes" class="start-btn" style="flex:1; padding:8px;">알림 받기</button><button id="pushAskNo" class="close-btn" style="flex:1; padding:8px; margin:0;">나중에</button></div>`;
+          document.body.appendChild(card);
+          document.getElementById("pushAskNo").onclick = () => card.remove();
+          document.getElementById("pushAskYes").onclick = async () => {
+            card.remove();
+            try {
+              const perm = await Notification.requestPermission();
+              updateNotifBtnLabel();
+              if (perm === "granted") {
+                if (window.track) window.track("notif_enabled");
+                scheduleGameNotifications();
+                const ok = await subscribePush();
+                showToast(ok ? "🔔 알림이 켜졌어요! 앱을 닫아도 알려드려요." : "🔔 알림이 켜졌어요!");
+              }
+            } catch (e) {}
+          };
+        } catch (e) {}
+      }
+
       function updateNotifBtnLabel() {
         const btn = document.getElementById("notifEnableBtn");
         if (!btn) return;
@@ -26010,8 +26674,11 @@
             if (perm === "granted") {
               if (window.track) window.track("notif_enabled");
               scheduleGameNotifications();
+              const pushOk = await subscribePush();
               showToast(
-                "🔔 알림이 켜졌어요! 탭을 완전히 종료하지만 않으면 예약한 시간에 알림이 와요.",
+                pushOk
+                  ? "🔔 알림이 켜졌어요! 앱을 닫아도 알려드려요."
+                  : "🔔 알림이 켜졌어요! 탭을 완전히 종료하지만 않으면 예약한 시간에 알림이 와요.",
               );
             }
           } catch (e) {
@@ -26084,6 +26751,7 @@
           casinoShopLevels,
           loginStreak,
           lastLoginDayKey,
+          streakGraceKey,
           lastCelebratedWealthTitleIndex,
           seasonEventLoginClaimedKey,
           casinoGamesUnlocked,
@@ -26734,6 +27402,7 @@
         };
         loginStreak = data.loginStreak || 0;
         lastLoginDayKey = data.lastLoginDayKey || "";
+        streakGraceKey = data.streakGraceKey || "";
         seasonEventLoginClaimedKey = data.seasonEventLoginClaimedKey || "";
         casinoGamesUnlocked = data.casinoGamesUnlocked || {
           rps: true,
@@ -28599,6 +29268,7 @@
                 if (window.track) window.track("notif_enabled");
                 scheduleGameNotifications();
                 updateNotifBtnLabel();
+                subscribePush();
                 toast("🔔 추첨 10분 전에 알려드릴게요!");
               }
             } catch (e) {
