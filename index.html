@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120802";
+        var CURRENT_VERSION = "2026120803";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -3656,11 +3656,42 @@
       .rank-cat-btn.active.has-dot::after {
         box-shadow: 0 0 0 2px var(--gold);
       }
-      /* 세부 탭이 4개면 한 줄에 균등하게, 주간 리그 탭은 금색 테두리로 눈에 띄게 */
-      .lb-period-tabs[data-n="4"] .lb-period-tab {
-        flex: 1 1 22%;
-        padding: 7px 2px;
-        white-space: nowrap;
+      /* ui-v2.css 가 #rankCatGrid 를 4칸, #rankSubTabs 를 3열 줄바꿈으로 고정해 둬서,
+         같은 아이디 선택자로는 못 이긴다 → #rankModal 까지 붙여 우선순위를 높여 덮어쓴다 (ui-v2.css 는 안 건드림). */
+      #rankModal #rankCatGrid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 3px;
+      }
+      #rankModal #rankCatGrid .rank-cat-btn {
+        flex-direction: column;
+        gap: 1px;
+        min-height: 46px;
+        padding: 5px 0 4px;
+        font-size: 11px;
+        line-height: 1.15;
+      }
+      #rankModal #rankCatGrid .rc-ico {
+        height: 20px;
+        font-size: 16px;
+      }
+      #rankModal #rankCatGrid .rc-ico .a-ico {
+        width: 18px;
+        height: 18px;
+      }
+      /* 세부 탭이 4개면 줄바꿈 없이 한 줄. 주간 리그(글자가 가장 김)만 조금 더 넓게 */
+      #rankModal #rankSubTabs[data-n="4"] {
+        flex-wrap: nowrap !important;
+        gap: 4px;
+      }
+      #rankModal #rankSubTabs[data-n="4"] .lb-period-tab {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6px 2px;
+        font-size: 11px;
+        overflow: hidden;
+      }
+      #rankModal #rankSubTabs[data-n="4"] .lb-period-tab[data-period="league"] {
+        flex-grow: 1.4;
       }
       .lb-period-tab[data-period="league"]:not(.active) {
         border-color: rgba(255, 210, 74, 0.65);
@@ -15399,6 +15430,13 @@
       // 함께 올려준다. lastSeenPatchVersion이 patchNotes[0].version과 다르면 "안 읽은 공지"로
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
+        {
+          version: "2026120803",
+          date: "2026-12-08",
+          items: [
+            "🏅 <b>랭킹 창 탭이 진짜 한 줄로 보여요.</b> 위쪽 5개(검·공허·환생왕·네온호드·기록)와 검 안의 4개(배틀·주간 리그·강화·현재검)가 줄바꿈 없이 깔끔하게 나와요",
+          ],
+        },
         {
           version: "2026120802",
           date: "2026-12-08",
