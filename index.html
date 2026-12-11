@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026121102";
+        var CURRENT_VERSION = "2026121103";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -10944,6 +10944,145 @@
         return u.key === "damage" ? voidDamageLevel : voidUpgrades[u.key] || 0;
       }
 
+      // ===== 유물 뽑기 (차원 상점) =====
+      // 차원 조각 💎로 유물을 직접 뽑는다. 얻은 유물은 웨이브 드랍과 똑같이 처리된다 (새 유물=획득, 보유 중=★승급, ★5 중복=조각 환급).
+      // 확률은 희귀할수록 낮다. 합이 100%여야 하고, 숫자만 바꾸면 상점 표시·공지 문구도 같이 바뀐다.
+      // 전설 천장(VOID_LEGEND_PITY)은 웨이브 드랍과 같은 카운터를 같이 쓴다.
+      const VOID_GACHA_COST = 2000; // 1회 가격 (💎 차원 조각)
+      const VOID_GACHA_RATES = {
+        common: 60,
+        rare: 28,
+        epic: 10.5,
+        legendary: 1.5,
+      };
+      let voidGachaLast = []; // 방금 뽑은 결과 (저장 안 함)
+      function voidGachaRatesText() {
+        return ["common", "rare", "epic", "legendary"]
+          .map(
+            (k) =>
+              `${VOID_RARITY_DOT[k]} ${VOID_RELIC_RARITY_LABEL[k]} ${VOID_GACHA_RATES[k]}%`,
+          )
+          .join(" · ");
+      }
+      function rollVoidRelicGacha() {
+        const pity = voidLegendPity >= VOID_LEGEND_PITY;
+        let rarity = "legendary";
+        if (!pity) {
+          const roll = Math.random() * 100;
+          let acc = 0;
+          rarity = "common";
+          for (const k of ["legendary", "epic", "rare", "common"]) {
+            acc += VOID_GACHA_RATES[k];
+            if (roll < acc) {
+              rarity = k;
+              break;
+            }
+          }
+        }
+        if (rarity === "legendary") voidLegendPity = 0;
+        else voidLegendPity++;
+        let pool = VOID_RELIC_POOL.filter((r) => r.rarity === rarity);
+        // 천장으로 나오는 전설은 아직 못 모은 전설이 있으면 그중에서 고른다 (웨이브 드랍과 동일)
+        if (pity) {
+          const fresh = pool.filter((r) => !voidRelics[r.id]);
+          if (fresh.length) pool = fresh;
+        }
+        const relic = pool[Math.floor(Math.random() * pool.length)];
+        const star = voidRelics[relic.id] || 0;
+        if (star >= VOID_RELIC_MAX_STAR) {
+          const bonus = VOID_RELIC_DUP_SHARDS[relic.rarity] || 10;
+          voidShards += bonus;
+          return { relic, kind: "dup", star, bonus, pity };
+        }
+        voidRelics[relic.id] = star + 1;
+        return { relic, kind: star > 0 ? "up" : "new", star: star + 1, pity };
+      }
+      function buyVoidGacha(n) {
+        n = Math.max(1, Math.floor(n) || 1);
+        const total = VOID_GACHA_COST * n;
+        if (voidShards < total) {
+          showToast(
+            `💎 차원 조각이 부족해요! (${total.toLocaleString("ko-KR")}개 필요)`,
+          );
+          return;
+        }
+        voidShards -= total;
+        const res = [];
+        for (let i = 0; i < n; i++) res.push(rollVoidRelicGacha());
+        voidGachaLast = res;
+        playSound("coin");
+        const best = ["legendary", "epic", "rare", "common"].find((k) =>
+          res.some((x) => x.relic.rarity === k),
+        );
+        const news = res.filter((x) => x.kind === "new");
+        let msg = `🏺 유물 ${n}회 뽑기! ${VOID_RARITY_DOT[best]} 최고 등급 ${VOID_RELIC_RARITY_LABEL[best]}`;
+        if (news.length) msg += ` · 새 유물 ${news.length}개`;
+        showToast(msg);
+        if (best === "legendary") {
+          const lg = res.find((x) => x.relic.rarity === "legendary").relic;
+          try {
+            voidFlash("legendary");
+          } catch (e) {}
+          mascotSay([
+            `와! ${lg.icon} '${lg.name}'... 전설이에요!`,
+            `${lg.icon} 전설 유물이 나왔어요, '${lg.name}'!`,
+          ]);
+        } else if (best === "epic") {
+          try {
+            voidFlash("epic");
+          } catch (e) {}
+        }
+        renderVoidShop();
+        try {
+          renderVoidRelicPanel();
+        } catch (e) {}
+        try {
+          renderVoidMap();
+        } catch (e) {}
+        saveGame();
+      }
+      function voidGachaShopHtml() {
+        const btn = (n) => {
+          const cost = VOID_GACHA_COST * n;
+          const can = voidShards >= cost;
+          return `<button type="button" data-gacha="${n}" style="flex:1; padding:9px 6px; border-radius:10px; border:1px solid var(--gold); background:${can ? "var(--gold)" : "var(--bg-panel)"}; color:${can ? "#2a1d00" : "var(--gold)"}; font-size:13px; font-weight:bold;">${n}회 뽑기<br><span style="font-size:12px; font-weight:normal;">💎 ${cost.toLocaleString("ko-KR")}</span></button>`;
+        };
+        const pityHtml =
+          voidLegendPity >= VOID_LEGEND_PITY
+            ? '🍀 <b style="color:var(--gold);">전설 천장 도달!</b> 다음 유물은 무조건 전설이에요'
+            : `🍀 전설 천장 <b style="color:var(--gold);">${voidLegendPity}/${VOID_LEGEND_PITY}</b> (전설 없이 ${VOID_LEGEND_PITY}번 얻으면 다음은 전설 확정)`;
+        const tag = { new: "NEW", up: "", dup: "" };
+        const last = voidGachaLast.length
+          ? `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;">` +
+            voidGachaLast
+              .map((x) => {
+                const c = getVoidRarityColor(x.relic.rarity);
+                const note =
+                  x.kind === "new"
+                    ? '<b style="color:#ffd23f;">NEW</b>'
+                    : x.kind === "up"
+                      ? `★${x.star} 승급`
+                      : `조각 +${x.bonus}`;
+                return `<div style="flex:1 1 30%; min-width:96px; box-sizing:border-box; background:rgba(255,255,255,0.05); border:1px solid ${c}; border-radius:8px; padding:5px 6px; text-align:left; ${x.relic.rarity === "legendary" ? "box-shadow:0 0 8px " + c + ";" : ""}">
+          <div style="font-size:11.5px; color:${c}; line-height:1.25; word-break:keep-all;">${x.relic.icon} ${x.relic.name}</div>
+          <div style="font-size:10px; color:var(--paper-dim);">${VOID_RARITY_DOT[x.relic.rarity]} ${VOID_RELIC_RARITY_LABEL[x.relic.rarity]} · ${note}</div>
+        </div>`;
+              })
+              .join("") +
+            `</div>`
+          : "";
+        return (
+          `<div style="font-size:12px; color:var(--gold); text-align:left; margin:0 2px 6px;">🏺 유물 뽑기</div>` +
+          `<div style="background:var(--bg-panel); border-radius:10px; padding:10px 12px; margin-bottom:10px; text-align:left;">
+        <div style="font-size:11.5px; color:var(--paper-dim);">차원 조각으로 공허 유물을 뽑아요. 보유 중인 유물이 또 나오면 ★이 올라가고, ★${VOID_RELIC_MAX_STAR}인 유물이 나오면 조각을 일부 돌려받아요.</div>
+        <div style="font-size:11px; color:var(--paper); margin-top:5px;">${voidGachaRatesText()}</div>
+        <div style="font-size:11px; color:var(--paper-dim); margin-top:3px;">${pityHtml}</div>
+        <div style="display:flex; gap:8px; margin-top:8px;">${btn(1)}${btn(10)}</div>
+        ${last}
+      </div>`
+        );
+      }
+
       // 웨이브 클리어 시 유물 드랍을 굴린다. 보스는 확률도 높고 희귀 등급도 잘 나온다.
       // 일반 웨이브에서도 아주 낮은 확률로 에픽·전설이 나온다. (반복 클리어 구간에서도 유물은 나오는 대신, 아이템·돈은 안 나온다)
       function rollVoidRelicDrop(wasBoss) {
@@ -11342,6 +11481,7 @@
             <li>웨이브를 깰 때마다 유물이 나올 수 있어요: 일반 웨이브 약 <b>4%</b>, 👹 보스 약 <b>30%</b> (유물 탐지 강화·유물 효과로 올라가요).</li>
             <li>보스에서 더 높은 등급이 잘 나와요. 전설 없이 ${VOID_LEGEND_PITY}번 연속 유물을 얻으면 다음은 <b>전설 확정</b>이에요.</li>
             <li>유물은 후퇴 구간에서도 나와요. 자세한 목록은 🏺 유물 도감에서 볼 수 있어요.</li>
+            <li>🎰 차원 상점의 <b>유물 뽑기</b>: 1회 <b>💎 ${VOID_GACHA_COST.toLocaleString("ko-KR")}</b>. 확률은 ${voidGachaRatesText()}. 전설 천장은 웨이브 드랍과 같이 쌓여요.</li>
           </ul></div></details>`;
         voidGuideBuilt = true; // 끝까지 만든 뒤에만 표시 (도중에 실패하면 다음 갱신 때 다시 시도)
         const det = document.getElementById("vgShardDet");
@@ -11543,6 +11683,7 @@
         const shardEl = document.getElementById("voidShopShards");
         if (shardEl) shardEl.textContent = voidShards.toLocaleString("ko-KR");
         box.innerHTML =
+          voidGachaShopHtml() +
           voidConsumableShopHtml() +
           VOID_UPGRADES.map((u) => {
             const lv = getVoidUpgradeLevel(u);
@@ -15452,6 +15593,14 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026121103",
+          date: "2026-12-11",
+          items: [
+            "🏺 <b>차원 상점에 '유물 뽑기'가 생겼어요!</b> 💎 차원 조각 <b>1회 2,000</b>(10회 20,000)으로 공허 유물을 직접 뽑아요. 희귀할수록 잘 안 나와요 (일반 60% · 레어 28% · 에픽 10.5% · 전설 1.5%)",
+            "🍀 중복으로 나오면 ★이 올라가고, ★5 중복은 조각을 돌려받아요. 전설 천장(50회)도 웨이브 드랍과 같이 쌓여요",
+          ],
+        },
+        {
           version: "2026121102",
           date: "2026-12-11",
           items: [
@@ -17501,6 +17650,11 @@
       });
       document.getElementById("voidShopList").addEventListener("click", (e) => {
         initAudio();
+        const gb = e.target.closest("[data-gacha]");
+        if (gb) {
+          buyVoidGacha(Number(gb.dataset.gacha));
+          return;
+        }
         const vb = e.target.closest("[data-vbuy]");
         if (vb) {
           buyVoidConsumable(vb.dataset.vbuy);
