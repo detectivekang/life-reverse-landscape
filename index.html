@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026120803";
+        var CURRENT_VERSION = "2026121102";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -4806,6 +4806,27 @@
         font-size: 11.5px;
         color: var(--paper-dim);
         margin-top: 4px;
+      }
+      /* 결과: 총 당첨금을 맨 위로, 꽝은 숨기고 당첨만 큰 순서로 짧게 */
+      .lt-rtotal.top {
+        margin: 0 0 6px;
+        padding: 0 0 7px;
+        border-top: 0;
+        border-bottom: 1px solid var(--gold-dim);
+      }
+      .lt-rsub {
+        font-size: 11.5px;
+        color: var(--paper-dim);
+        margin: 2px 0 4px;
+      }
+      .lt-rsub b {
+        color: var(--gold);
+      }
+      .lt-rsub.more {
+        margin-top: 8px;
+      }
+      .lt-rgrp {
+        font-size: 12.5px;
       }
       .lt-show-actions {
         margin-top: 12px;
@@ -15430,6 +15451,22 @@
       // 함께 올려준다. lastSeenPatchVersion이 patchNotes[0].version과 다르면 "안 읽은 공지"로
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
+        {
+          version: "2026121102",
+          date: "2026-12-11",
+          items: [
+            "👑 <b>로또 1등 기본 보장금이 50경 → 100경으로!</b> 1등이 안 나오면 매일 100경씩 쌓여서 잭팟이 훨씬 빨리 커져요",
+          ],
+        },
+        {
+          version: "2026121101",
+          date: "2026-12-11",
+          items: [
+            "🎟️ <b>로또 구매 한도가 500장으로!</b> 한 회차에 1인 최대 <b>300장 → 500장</b>까지 살 수 있어요",
+            "🎰 <b>로또 결과가 훨씬 짧아졌어요.</b> 꽝은 숨기고 <b>당첨된 티켓만, 당첨금 큰 순서</b>로 보여줘요. 4등 이하는 등수별로 묶어서 한눈에 볼 수 있어요",
+            "🔶 <b>루비 상점 구매 한도가 5배로 늘었어요.</b> 주간·시즌 한도가 걸린 상품을 5배 더 살 수 있어요",
+          ],
+        },
         {
           version: "2026120803",
           date: "2026-12-08",
@@ -27895,7 +27932,7 @@
       // =====================================================================
       // 🎟️ 로또: 매일 밤 8시 이월형 추첨
       //   - 서버(Supabase) 함수: lotto.sql (lotto_get_state / lotto_buy / lotto_settle / lotto_claim / lotto_congrats)
-      //   - 추첨·당첨금 계산·한도(회차당 300장)·중복 수령 방지는 전부 서버가 맡고,
+      //   - 추첨·당첨금 계산·한도(회차당 500장)·중복 수령 방지는 전부 서버가 맡고,
       //     이 코드는 화면/연출과 "돈 증감(구매 차감, 당첨금 지급)"만 처리한다.
       //   - 돈(money)은 카지노처럼 money에만 더하고 totalEarned에는 더하지 않는다 (랭킹/환생 점수 왜곡 방지).
       // =====================================================================
@@ -27908,11 +27945,11 @@
         const RANK_ICON = { 1: "👑", 2: "🥈", 3: "🥉", 4: "🎫" };
         const DEF_CFG = {
           price: "1000000000000",
-          base1: "500000000000000000",
+          base1: "1000000000000000000",
           p2: "50000000000000000",
           p3: "1000000000000000",
           p4: "100000000000000",
-          max: 300, // 서버(lotto_get_state)가 내려주는 값이 우선. 이건 서버 응답 전에 쓰는 기본값
+          max: 500, // 서버(lotto_get_state)가 내려주는 값이 우선. 이건 서버 응답 전에 쓰는 기본값
         };
 
         let S = null; // 서버에서 받은 마지막 상태 (lotto_get_state)
@@ -27940,7 +27977,7 @@
           return `${+m}월 ${+d}일`;
         };
         function fmtKRW(v, groups = 2) {
-          // 50경(5e17)은 Number 안전범위를 넘어서 BigInt로 표기
+          // 100경(1e18)은 Number 안전범위를 넘어서 BigInt로 표기
           let rest = BigInt(v);
           if (rest === 0n) return "0원";
           const units = [
@@ -28569,22 +28606,38 @@
           }
           $("ltNotifAsk").hidden = !canAsk;
         }
+        var mineAll = false; // var: paintMine 이 먼저 불려도 안전하게
         function paintMine() {
           if (!S) {
             $("ltMine").innerHTML =
               '<div class="lt-dim">서버에서 불러오는 중이에요…</div>';
             return;
           }
-          const rows = S.mine
+          const LIM = 20; // 많이 샀을 때 스크롤이 길어지지 않게 먼저 20장만
+          const showAll = mineAll || S.mine.length <= LIM + 5;
+          const rows = (showAll ? S.mine : S.mine.slice(0, LIM))
             .map(
               (t) =>
                 `<div class="lt-ticket"><div class="lt-chips">${chipsHtml(t.nums)}</div><div class="kind">${t.kind}</div></div>`,
             )
             .join("");
+          const toggle =
+            S.mine.length <= LIM + 5
+              ? ""
+              : showAll
+                ? '<button class="lt-btn" data-mine-toggle="1" style="width:100%;margin-top:6px;">접기 ▴</button>'
+                : `<button class="lt-btn" data-mine-toggle="1" style="width:100%;margin-top:6px;">나머지 ${S.mine.length - LIM}장 보기 ▾</button>`;
           $("ltMine").innerHTML =
             `<div class="lt-sec">${md(S.round)} 밤 8시 추첨 · ${S.mine.length}장</div>` +
             (rows ||
-              '<div class="lt-dim">아직 산 티켓이 없어요. 구매 탭에서 번호를 골라보세요.</div>');
+              '<div class="lt-dim">아직 산 티켓이 없어요. 구매 탭에서 번호를 골라보세요.</div>') +
+            toggle;
+          const tg = $("ltMine").querySelector("[data-mine-toggle]");
+          if (tg)
+            tg.onclick = () => {
+              mineAll = !mineAll;
+              paintMine();
+            };
         }
         function feedItems() {
           const out = [];
@@ -28634,7 +28687,14 @@
                   const me = !h.mine.length
                     ? "참가 안 함"
                     : wins.length
-                      ? `내 결과: ${wins.map((t) => t.rank + "등").join(", ")} · +${fmtKRW(total)}`
+                      ? `내 결과: ${(() => {
+                          const gc = {};
+                          wins.forEach((t) => (gc[t.rank] = (gc[t.rank] || 0) + 1));
+                          return Object.keys(gc)
+                            .sort((x, y) => x - y)
+                            .map((r) => r + "등" + (gc[r] > 1 ? " ×" + gc[r] : ""))
+                            .join(", ");
+                        })()} · +${fmtKRW(total)}`
                       : `내 결과: 티켓 ${h.mine.length}장 모두 꽝`;
                   return `<div class="lt-hist"><div class="lt-hist-top"><b>${md(h.round)}</b><span>판매 ${h.sold}장 · 회수 ${fmtKRW(h.intake)} / 지급 ${fmtKRW(h.payout)}</span></div>
         <div class="lt-minis">${h.win.map((n) => `<div class="lt-ball mini ${colorClass(n)}">${n}</div>`).join("")}</div>
@@ -28790,14 +28850,48 @@
         function renderShowResult(res) {
           const win = new Set(res.win),
             c = res.counts;
-          const rows = res.mine.length
-            ? res.mine
-                .map(
-                  (t) =>
-                    `<div class="lt-rrow"><div class="lt-chips">${chipsHtml(t.nums, win)}</div><div class="lt-rk ${t.rank ? "win" : ""}">${t.rank ? `${t.rank}등 · +${fmtKRW(t.prize)}` : "꽝"}</div></div>`,
-                )
-                .join("")
-            : '<div class="lt-dim">이번 회차에 산 티켓이 없어요</div>';
+          const big = (t) => BigInt(t.prize);
+          // 당첨된 티켓만, 당첨금 큰 순(같으면 높은 등수 먼저). 꽝은 보여주지 않는다.
+          const winners = res.mine
+            .filter((t) => t.rank > 0)
+            .sort((x, y) =>
+              big(y) > big(x) ? 1 : big(y) < big(x) ? -1 : x.rank - y.rank,
+            );
+          const SHOW_TOP = 5; // 위에서 5장만 번호까지 보여주고, 나머지는 등수별로 묶는다
+          const top = winners.slice(0, SHOW_TOP),
+            rest = winners.slice(SHOW_TOP);
+          const topRows = top
+            .map(
+              (t) =>
+                `<div class="lt-rrow"><div class="lt-chips">${chipsHtml(t.nums, win)}</div><div class="lt-rk win">${RANK_ICON[t.rank] || ""} ${t.rank}등 · +${fmtKRW(t.prize)}</div></div>`,
+            )
+            .join("");
+          const groups = {};
+          for (const t of rest) {
+            const g = groups[t.rank] || (groups[t.rank] = { n: 0, sum: 0n });
+            g.n++;
+            g.sum += big(t);
+          }
+          const groupRows = Object.keys(groups)
+            .map(Number)
+            .sort((x, y) => x - y)
+            .map(
+              (r) =>
+                `<div class="lt-rrow lt-rgrp"><div>${RANK_ICON[r] || ""} ${r}등 <b>×${groups[r].n}장</b></div><div class="lt-rk win">+${fmtKRW(groups[r].sum)}</div></div>`,
+            )
+            .join("");
+          const sub = winners.length
+            ? `<div class="lt-rsub">🎟️ ${res.mine.length}장 중 <b>${winners.length}장 당첨</b>${res.mine.length - winners.length ? ` · 꽝 ${res.mine.length - winners.length}장은 생략` : ""}</div>`
+            : "";
+          const rows = !res.mine.length
+            ? '<div class="lt-dim">이번 회차에 산 티켓이 없어요</div>'
+            : winners.length
+              ? sub +
+                topRows +
+                (rest.length
+                  ? '<div class="lt-rsub more">그 외 당첨</div>' + groupRows
+                  : "")
+              : `<div class="lt-dim">🎟️ ${res.mine.length}장 모두 꽝이에요 😢</div>`;
           const last = c["1"]
             ? `👑 1등 1장당 ${fmtKRW(res.first)}`
             : res.season_end
@@ -28805,7 +28899,7 @@
               : `🔥 1등 없음 → ${fmtKRW(res.carry_out)} 이월 (이월 ${res.carry_days}일째)`;
           const el = $("ltShowResult");
           el.hidden = false;
-          el.innerHTML = `<h3>내 결과</h3>${rows}<div class="lt-rtotal">총 당첨금 <b>${fmtKRW(myTotal(res))}</b></div>
+          el.innerHTML = `<h3>내 결과</h3><div class="lt-rtotal top">총 당첨금 <b>${fmtKRW(myTotal(res))}</b></div>${rows}
       <div class="lt-rserver">🌐 서버 전체 · 1등 ${c["1"]} · 2등 ${c["2"]} · 3등 ${c["3"]} · 4등 ${c["4"]}</div><div class="lt-rserver">${last}</div>`;
         }
         async function playShow(res) {
