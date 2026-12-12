@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026121103";
+        var CURRENT_VERSION = "2026121104";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -4807,6 +4807,247 @@
         color: var(--paper-dim);
         margin-top: 4px;
       }
+      /* ===== 행운의 목걸이 · 운명의 룬 창 ===== */
+      .lk-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(0, 0, 0, 0.28);
+        border-radius: 12px;
+        padding: 4px;
+        margin: 6px 0 10px;
+      }
+      .lk-tab {
+        flex: 1;
+        padding: 9px 4px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--paper-dim);
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .lk-tab.active {
+        background: linear-gradient(180deg, #ffd45a, #e8a92a);
+        color: #2a1d00;
+        box-shadow: 0 2px 8px rgba(255, 200, 60, 0.28);
+      }
+      #lkPaneRing[hidden],
+      #lkPaneRune[hidden] {
+        display: none !important;
+      }
+      .lk-hero {
+        text-align: center;
+        padding: 4px 0 2px;
+      }
+      .lk-ring {
+        font-size: 52px;
+        line-height: 1.1;
+        display: inline-block;
+        filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.55));
+        animation: lkFloat 3s ease-in-out infinite;
+      }
+      .lk-ring.lk-pop {
+        animation: lkPop 0.6s ease-out 1;
+      }
+      @keyframes lkFloat {
+        0%,
+        100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-4px) scale(1.06);
+        }
+      }
+      @keyframes lkPop {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.5) rotate(8deg);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .lk-lv {
+        font-size: 30px;
+        font-weight: bold;
+        color: var(--paper);
+        margin-top: 2px;
+      }
+      .lk-lv small {
+        font-size: 14px;
+        color: var(--paper-dim);
+        margin-right: 3px;
+        font-weight: normal;
+      }
+      .lk-eff {
+        font-size: 12.5px;
+        color: var(--paper-dim);
+        margin-top: 3px;
+      }
+      .lk-eff b {
+        color: var(--gold);
+        font-size: 15px;
+      }
+      .lk-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .lk-stats > div {
+        background: var(--bg-panel);
+        border-radius: 10px;
+        padding: 8px 4px;
+        text-align: center;
+        min-width: 0;
+      }
+      .lk-stats span {
+        display: block;
+        font-size: 10.5px;
+        color: var(--paper-dim);
+      }
+      .lk-stats b {
+        display: block;
+        font-size: 12px;
+        color: var(--paper);
+        margin-top: 2px;
+        line-height: 1.25;
+        word-break: keep-all;
+      }
+      .lk-buys {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+      }
+      .lk-buy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 9px 3px;
+        min-width: 0;
+        border-radius: 12px;
+        border: 1px solid var(--gold);
+        background: linear-gradient(180deg, #ffd45a, #e8a92a);
+        color: #2a1d00;
+        font-weight: bold;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 3px 0 #a9741a;
+        transition: transform 0.08s;
+      }
+      .lk-buy:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #a9741a;
+      }
+      .lk-buy small {
+        font-size: 10.5px;
+        font-weight: normal;
+        opacity: 0.85;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lk-buy.off {
+        background: var(--bg-panel);
+        color: var(--paper-dim);
+        border-color: #3a4566;
+        box-shadow: none;
+      }
+      .lk-note {
+        font-size: 11px;
+        color: var(--paper-dim);
+        margin-top: 10px;
+        line-height: 1.5;
+        text-align: center;
+      }
+      .lk-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin: 8px 0 6px;
+      }
+      .lk-card {
+        background: var(--bg-panel);
+        border: 1px solid transparent;
+        border-radius: 12px;
+        padding: 8px 10px;
+        text-align: left;
+        transition: all 0.12s;
+      }
+      .lk-card .n {
+        font-size: 12.5px;
+        color: var(--paper);
+      }
+      .lk-card .v {
+        font-size: 18px;
+        font-weight: bold;
+        color: var(--gold);
+        margin-top: 1px;
+      }
+      .lk-card .d {
+        font-size: 10px;
+        color: var(--paper-dim);
+        margin-top: 1px;
+        line-height: 1.3;
+      }
+      .lk-card.hot {
+        border-color: var(--gold);
+        background: #2a3558;
+        transform: scale(1.04);
+        box-shadow: 0 0 14px rgba(255, 214, 90, 0.5);
+      }
+      .lk-rates {
+        font-size: 11px;
+        text-align: center;
+        color: var(--paper);
+      }
+      .lk-pity {
+        font-size: 11px;
+        text-align: center;
+        color: var(--paper-dim);
+        margin: 3px 0 10px;
+      }
+      .lk-result {
+        margin-top: 8px;
+        min-height: 0;
+      }
+      .lk-result:empty {
+        display: none;
+      }
+      .lk-res {
+        border: 1px solid #3a4566;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 12px;
+        padding: 7px 8px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--paper);
+        line-height: 1.6;
+      }
+      .lk-res .big {
+        font-size: 15px;
+        font-weight: bold;
+      }
+      .lk-res .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        margin-top: 4px;
+      }
+      .lk-res .chips span {
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        padding: 2px 7px;
+        font-size: 11.5px;
+      }
       /* 결과: 총 당첨금을 맨 위로, 꽝은 숨기고 당첨만 큰 순서로 짧게 */
       .lt-rtotal.top {
         margin: 0 0 6px;
@@ -7260,52 +7501,96 @@
         </div>
       </div>
 
-      <!-- 무한강화 모달 -->
+      <!-- 무한강화 모달 (행운의 목걸이 + 운명의 룬) -->
       <div class="modal-overlay" id="infiniteUpgradeModal">
         <div class="modal-box">
-          <h2>💍 행운의 목걸이 (무한강화)</h2>
-          <p style="font-size: 12px; color: var(--paper-dim); margin-top: -4px">
-            레벨 상한이 없는 강화입니다. 레벨당 효과는 아주 작지만, 아무리 돈이
-            많아져도 꾸준히 쏟아부을 수 있어요.
-          </p>
-          <div
-            style="
-              margin: 14px 0;
-              text-align: left;
-              background: var(--bg-panel);
-              border-radius: 10px;
-              padding: 12px 14px;
-            "
-          >
-            <div>현재 레벨 <b id="infiniteUpgradeLevel">0</b></div>
-            <div>
-              전체 수입 보너스
-              <b id="infiniteUpgradeEffect" style="color: var(--gold)"
-                >+0.00%</b
+          <h2>💍 행운의 목걸이</h2>
+          <div class="lk-tabs">
+            <button type="button" class="lk-tab active" data-lktab="ring">
+              💍 무한강화
+            </button>
+            <button type="button" class="lk-tab" data-lktab="rune">
+              🔮 운명의 룬
+            </button>
+          </div>
+
+          <div id="lkPaneRing">
+            <div class="lk-hero">
+              <div class="lk-ring">💍</div>
+              <div class="lk-lv">
+                <small>Lv.</small><span id="infiniteUpgradeLevel">0</span>
+              </div>
+              <div class="lk-eff">
+                수입 · 클릭 보너스
+                <b id="infiniteUpgradeEffect">+0.00%</b>
+              </div>
+            </div>
+            <div class="lk-stats">
+              <div><span>다음 레벨 비용</span><b id="lkNextCost">-</b></div>
+              <div><span>보유 금액</span><b id="lkMoney">-</b></div>
+              <div><span>구매 가능</span><b id="lkAfford">-</b></div>
+            </div>
+            <div class="lk-buys">
+              <button type="button" class="lk-buy" id="infiniteUpgradeBuy1Btn">
+                +1레벨<small id="infiniteUpgradeCost">0원</small>
+              </button>
+              <button
+                type="button"
+                class="lk-buy"
+                id="infiniteUpgradeBuy10Btn"
               >
+                +10레벨<small id="infiniteUpgradeCost10">0원</small>
+              </button>
+              <button
+                type="button"
+                class="lk-buy"
+                id="infiniteUpgradeBuyMaxBtn"
+              >
+                <span id="infiniteUpgradeMaxLabel">최대</span
+                ><small id="infiniteUpgradeCostMax">-</small>
+              </button>
+            </div>
+            <div class="lk-note">
+              레벨당 수입·클릭 +0.01% · 비용은 레벨마다 15%씩 늘어나요<br />
+              목걸이와 룬은 매월 1일에 처음부터 다시 시작해요
             </div>
           </div>
-          <button class="start-btn" id="infiniteUpgradeBuy1Btn">
-            1회 강화 (<span id="infiniteUpgradeCost">0원</span>)
-          </button>
-          <button
-            class="start-btn"
-            id="infiniteUpgradeBuy10Btn"
-            style="margin-top: 8px"
-          >
-            10회 강화 (<span id="infiniteUpgradeCost10">0원</span>)
-          </button>
-          <button
-            class="start-btn"
-            id="infiniteUpgradeBuyMaxBtn"
-            style="margin-top: 8px"
-          >
-            최대치 강화
-          </button>
+
+          <div id="lkPaneRune" hidden>
+            <div class="lk-hero">
+              <div class="lk-ring" id="lkOrb" style="font-size: 38px">🔮</div>
+              <div class="lk-eff" style="margin-top: 0">
+                뽑을 때마다 능력 하나가 <b>랜덤</b>으로 강해져요
+              </div>
+            </div>
+            <div class="lk-grid" id="lkStats"></div>
+            <div class="lk-rates" id="lkRates"></div>
+            <div class="lk-pity" id="lkPity"></div>
+            <div class="lk-buys">
+              <button type="button" class="lk-buy" data-rune="1" id="lkRune1">
+                1회<small id="lkRuneC1">-</small>
+              </button>
+              <button type="button" class="lk-buy" data-rune="10" id="lkRune10">
+                10회<small id="lkRuneC10">-</small>
+              </button>
+              <button
+                type="button"
+                class="lk-buy"
+                data-rune="max"
+                id="lkRuneMax"
+              >
+                <span id="lkRuneMaxLabel">최대</span
+                ><small id="lkRuneCmax">-</small>
+              </button>
+            </div>
+            <div class="lk-result" id="lkResult"></div>
+            <div class="lk-note" id="lkRuneNote"></div>
+          </div>
+
           <button
             class="close-btn"
             id="infiniteUpgradeCloseBtn"
-            style="margin-top: 10px"
+            style="margin-top: 12px"
           >
             닫기
           </button>
@@ -9911,21 +10196,268 @@
         render();
       }
       function renderInfiniteUpgradeModal() {
-        const lvEl = document.getElementById("infiniteUpgradeLevel");
-        const effEl = document.getElementById("infiniteUpgradeEffect");
-        const costEl = document.getElementById("infiniteUpgradeCost");
-        const cost10El = document.getElementById("infiniteUpgradeCost10");
-        if (!lvEl) return;
-        lvEl.textContent = infiniteUpgradeLevel.toLocaleString("ko-KR");
-        effEl.textContent =
-          (infiniteUpgradeLevel * INFINITE_UPGRADE_EFFECT * 100).toFixed(2) +
-          "%";
-        costEl.textContent =
-          formatWon(getInfiniteUpgradeCost(infiniteUpgradeLevel)) + "원";
-        let cost10 = 0;
-        for (let i = 0; i < 10; i++)
-          cost10 += getInfiniteUpgradeCost(infiniteUpgradeLevel + i);
-        cost10El.textContent = formatWon(cost10) + "원";
+        const g = (id) => document.getElementById(id);
+        if (!g("infiniteUpgradeLevel")) return;
+        const lv = infiniteUpgradeLevel;
+        const afford = getMaxAffordableInfiniteUpgrades();
+        const c1 = getInfiniteUpgradeCost(lv);
+        let c10 = 0;
+        for (let i = 0; i < 10; i++) c10 += getInfiniteUpgradeCost(lv + i);
+        let cMax = 0;
+        for (let i = 0; i < afford; i++) cMax += getInfiniteUpgradeCost(lv + i);
+        g("infiniteUpgradeLevel").textContent = lv.toLocaleString("ko-KR");
+        g("infiniteUpgradeEffect").textContent =
+          "+" + (lv * INFINITE_UPGRADE_EFFECT * 100).toFixed(2) + "%";
+        g("lkNextCost").textContent = formatWon(c1) + "원";
+        g("lkMoney").textContent = formatWon(money) + "원";
+        g("lkAfford").textContent =
+          afford > 0 ? "+" + afford.toLocaleString("ko-KR") + "레벨" : "없음";
+        g("infiniteUpgradeCost").textContent = formatWon(c1) + "원";
+        g("infiniteUpgradeCost10").textContent = formatWon(c10) + "원";
+        g("infiniteUpgradeMaxLabel").textContent =
+          afford > 0 ? "최대 +" + afford.toLocaleString("ko-KR") : "최대";
+        g("infiniteUpgradeCostMax").textContent =
+          afford > 0 ? formatWon(cMax) + "원" : "돈이 부족해요";
+        g("infiniteUpgradeBuy1Btn").classList.toggle("off", money < c1);
+        g("infiniteUpgradeBuy10Btn").classList.toggle("off", money < c10);
+        g("infiniteUpgradeBuyMaxBtn").classList.toggle("off", afford <= 0);
+        renderLuckRunePane();
+      }
+
+      // ===== 운명의 룬 (남는 돈 소비처 · 확률형 능력 강화) =====
+      // 뽑을 때마다 4가지 능력 중 하나가 랜덤으로 오른다. 등급(일반<레어<에픽<전설)이 높을수록 오르는 폭은 크지만 확률은 낮다.
+      // 가격은 1경원에서 시작해 뽑을 때마다 3%씩 비싸지고(목걸이처럼 돈이 아무리 많아도 계속 쓸 곳이 있게),
+      // 목걸이와 같이 매월 1일 처음부터 다시 시작한다. 숫자는 아래 상수만 고치면 화면 문구도 같이 바뀐다.
+      const LUCK_RUNE_BASE_COST = 1e16; // 1경원
+      const LUCK_RUNE_COST_RATE = 1.03; // 뽑을 때마다 +3%
+      const LUCK_RUNE_PITY = 80; // 전설 없이 이만큼 뽑으면 다음 뽑기는 전설 확정
+      const LUCK_RUNE_BATCH_MAX = 100; // '최대' 한 번에 뽑을 수 있는 횟수
+      const LUCK_RUNE_RATES = { common: 65, rare: 25, epic: 8, legendary: 2 }; // 합 100
+      const LUCK_RUNE_RARITIES = ["common", "rare", "epic", "legendary"];
+      const LK_RARITY = {
+        common: { label: "일반", dot: "⬜", color: "#c9c1b2" },
+        rare: { label: "레어", dot: "🟦", color: "#5aa9ff" },
+        epic: { label: "에픽", dot: "🟪", color: "#b97aff" },
+        legendary: { label: "전설", dot: "🟨", color: "#ffd23f" },
+      };
+      // gain: [일반, 레어, 에픽, 전설] 등급별 한 번에 오르는 양 (0.01 = +1%)
+      const LUCK_RUNE_STATS = [
+        {
+          key: "income",
+          icon: "💰",
+          name: "수입",
+          desc: "모든 사업 수입",
+          gain: [0.003, 0.01, 0.03, 0.12],
+        },
+        {
+          key: "click",
+          icon: "👆",
+          name: "클릭",
+          desc: "클릭 한 번당 수익",
+          gain: [0.003, 0.01, 0.03, 0.12],
+        },
+        {
+          key: "offline",
+          icon: "💤",
+          name: "방치",
+          desc: "방치 보상",
+          gain: [0.005, 0.015, 0.05, 0.2],
+        },
+        {
+          key: "coin",
+          icon: "🎟️",
+          name: "행운 코인",
+          desc: "카지노 코인",
+          gain: [0.005, 0.015, 0.05, 0.2],
+        },
+      ];
+      let luckRuneStats = { income: 0, click: 0, offline: 0, coin: 0 };
+      let luckRunePulls = 0; // 이번 시즌에 뽑은 횟수 (가격 상승 기준)
+      let luckRunePity = 0; // 전설 없이 뽑은 횟수
+      var lkBusy = false; // 뽑는 연출 중에는 또 못 누르게
+      var lkTab = "ring";
+      function lkPct(v) {
+        const p = v * 100;
+        return p.toFixed(p >= 100 ? 0 : p >= 10 ? 1 : 2) + "%";
+      }
+      function getLuckRuneMult(key) {
+        const v = luckRuneStats && luckRuneStats[key];
+        return 1 + (isFinite(v) && v > 0 ? Math.min(v, 100) : 0);
+      }
+      function getLuckRuneCost(n) {
+        return (
+          LUCK_RUNE_BASE_COST *
+          Math.pow(LUCK_RUNE_COST_RATE, n === undefined ? luckRunePulls : n)
+        );
+      }
+      function getLuckRuneBatchCost(count) {
+        let s = 0;
+        for (let i = 0; i < count; i++) s += getLuckRuneCost(luckRunePulls + i);
+        return s;
+      }
+      function getMaxAffordableLuckRunes() {
+        let rem = money,
+          c = 0;
+        while (c < LUCK_RUNE_BATCH_MAX) {
+          const cost = getLuckRuneCost(luckRunePulls + c);
+          if (cost > rem) break;
+          rem -= cost;
+          c++;
+        }
+        return c;
+      }
+      function rollLuckRune() {
+        const pity = luckRunePity >= LUCK_RUNE_PITY;
+        let rarity = "legendary";
+        if (!pity) {
+          const roll = Math.random() * 100;
+          let acc = 0;
+          rarity = "common";
+          for (const k of ["legendary", "epic", "rare", "common"]) {
+            acc += LUCK_RUNE_RATES[k];
+            if (roll < acc) {
+              rarity = k;
+              break;
+            }
+          }
+        }
+        luckRunePity = rarity === "legendary" ? 0 : luckRunePity + 1;
+        const st = LUCK_RUNE_STATS[Math.floor(Math.random() * LUCK_RUNE_STATS.length)];
+        const gain = st.gain[LUCK_RUNE_RARITIES.indexOf(rarity)];
+        luckRuneStats[st.key] = (luckRuneStats[st.key] || 0) + gain;
+        luckRunePulls++;
+        return { st, rarity, gain, pity };
+      }
+      function setLuckTab(tab) {
+        lkTab = tab === "rune" ? "rune" : "ring";
+        document
+          .querySelectorAll("#infiniteUpgradeModal .lk-tab")
+          .forEach((b) => b.classList.toggle("active", b.dataset.lktab === lkTab));
+        document.getElementById("lkPaneRing").hidden = lkTab !== "ring";
+        document.getElementById("lkPaneRune").hidden = lkTab !== "rune";
+        renderInfiniteUpgradeModal();
+      }
+      function renderLuckRunePane() {
+        const st = document.getElementById("lkStats");
+        if (!st) return;
+        if (!lkBusy) {
+          st.innerHTML = LUCK_RUNE_STATS.map(
+            (s) =>
+              `<div class="lk-card"><div class="n">${s.icon} ${s.name}</div><div class="v">+${lkPct(luckRuneStats[s.key] || 0)}</div><div class="d">${s.desc}</div></div>`,
+          ).join("");
+        }
+        document.getElementById("lkRates").textContent = LUCK_RUNE_RARITIES.map(
+          (k) => `${LK_RARITY[k].dot}${LK_RARITY[k].label} ${LUCK_RUNE_RATES[k]}%`,
+        ).join("  ");
+        document.getElementById("lkPity").innerHTML =
+          luckRunePity >= LUCK_RUNE_PITY
+            ? '🍀 <b style="color:var(--gold)">전설 천장 도달!</b> 다음 뽑기는 무조건 전설이에요'
+            : `🍀 천장 <b style="color:var(--gold)">${luckRunePity}/${LUCK_RUNE_PITY}</b> · 이번 시즌 ${luckRunePulls.toLocaleString("ko-KR")}회 뽑음`;
+        const c1 = getLuckRuneBatchCost(1),
+          c10 = getLuckRuneBatchCost(10),
+          mx = getMaxAffordableLuckRunes();
+        document.getElementById("lkRuneC1").textContent = formatWon(c1) + "원";
+        document.getElementById("lkRuneC10").textContent = formatWon(c10) + "원";
+        document.getElementById("lkRuneMaxLabel").textContent =
+          mx > 0 ? `최대 ${mx}회` : "최대";
+        document.getElementById("lkRuneCmax").textContent =
+          mx > 0 ? formatWon(getLuckRuneBatchCost(mx)) + "원" : "돈이 부족해요";
+        document.getElementById("lkRune1").classList.toggle("off", money < c1);
+        document.getElementById("lkRune10").classList.toggle("off", money < c10);
+        document.getElementById("lkRuneMax").classList.toggle("off", mx <= 0);
+        document.getElementById("lkRuneNote").innerHTML =
+          `${formatWon(LUCK_RUNE_BASE_COST)}원부터 · 뽑을수록 ${Math.round((LUCK_RUNE_COST_RATE - 1) * 100)}%씩 비싸짐 · 매월 1일 초기화`;
+      }
+      function lkShowResult(results) {
+        const box = document.getElementById("lkResult");
+        if (!box) return;
+        if (results.length === 1) {
+          const r = results[0],
+            R = LK_RARITY[r.rarity];
+          box.innerHTML = `<div class="lk-res" style="border-color:${R.color}; box-shadow:0 0 14px ${R.color}55;">
+        <div class="big" style="color:${R.color}">${R.dot} ${R.label}${r.pity ? " · 🍀 천장!" : ""}</div>
+        <div>${r.st.icon} ${r.st.name} <b style="color:var(--gold)">+${lkPct(r.gain)}</b></div>
+      </div>`;
+          return;
+        }
+        const cnt = { common: 0, rare: 0, epic: 0, legendary: 0 },
+          sum = {};
+        for (const r of results) {
+          cnt[r.rarity]++;
+          sum[r.st.key] = (sum[r.st.key] || 0) + r.gain;
+        }
+        const best = ["legendary", "epic", "rare", "common"].find((k) => cnt[k] > 0);
+        const rarChips = LUCK_RUNE_RARITIES.slice()
+          .reverse()
+          .filter((k) => cnt[k] > 0)
+          .map((k) => `<span style="color:${LK_RARITY[k].color}">${LK_RARITY[k].dot}${cnt[k]}</span>`)
+          .join("");
+        const gainChips = LUCK_RUNE_STATS.filter((s) => sum[s.key])
+          .map((s) => `<span>${s.icon}<b style="color:var(--gold)">+${lkPct(sum[s.key])}</b></span>`)
+          .join("");
+        box.innerHTML = `<div class="lk-res" style="border-color:${LK_RARITY[best].color};">
+        <div class="big">🔮 ${results.length}회 · <span style="color:${LK_RARITY[best].color}">최고 ${LK_RARITY[best].label}</span></div>
+        <div class="chips">${rarChips}<span style="background:none">→</span>${gainChips}</div>
+      </div>`;
+      }
+      function lkSpin(targetKey, done) {
+        const cards = Array.from(document.querySelectorAll("#lkStats .lk-card"));
+        const ti = LUCK_RUNE_STATS.findIndex((s) => s.key === targetKey);
+        if (!cards.length || ti < 0) {
+          done();
+          return;
+        }
+        const S = 12 + ti; // 12바퀴 + 목표 위치까지 돌고 멈춘다
+        let i = 0;
+        const tick = () => {
+          cards.forEach((c, k) => c.classList.toggle("hot", k === i % cards.length));
+          if (i >= S) {
+            setTimeout(done, 380);
+            return;
+          }
+          i++;
+          setTimeout(tick, 40 + i * 8);
+        };
+        tick();
+      }
+      function buyLuckRune(count) {
+        if (lkBusy) return;
+        const n = count === "max" ? getMaxAffordableLuckRunes() : count;
+        const cost = n > 0 ? getLuckRuneBatchCost(n) : 0;
+        if (n <= 0 || cost > money) {
+          showToast("🔮 돈이 부족해요!");
+          return;
+        }
+        money -= cost;
+        const results = [];
+        for (let i = 0; i < n; i++) results.push(rollLuckRune());
+        playSound("coin");
+        saveGame();
+        render();
+        const finish = () => {
+          lkBusy = false;
+          renderInfiniteUpgradeModal();
+          lkShowResult(results);
+          const lg = results.find((r) => r.rarity === "legendary");
+          const orb = document.getElementById("lkOrb");
+          if (orb && results.some((r) => r.rarity === "epic" || r.rarity === "legendary")) {
+            orb.classList.remove("lk-pop");
+            void orb.offsetWidth;
+            orb.classList.add("lk-pop");
+          }
+          if (lg) {
+            showToast(`🟨 전설! ${lg.st.icon} ${lg.st.name} +${lkPct(lg.gain)}`);
+            try {
+              mascotSay([`와! 전설 룬이에요! ${lg.st.icon} ${lg.st.name}이(가) 쑥 올랐어요!`]);
+            } catch (e) {}
+          }
+        };
+        if (n === 1) {
+          lkBusy = true;
+          document.getElementById("lkResult").innerHTML = "";
+          renderLuckRunePane();
+          lkSpin(results[0].st.key, finish);
+        } else finish();
       }
 
       // ===== 이름 색상 뽑기 =====
@@ -14403,7 +14935,8 @@
           (boosters.income3.remaining > 0 ? boosters.income3.mult : 1) *
           getHonorMult() *
           getFateIncomeMult() *
-          getSynergyMult()
+          getSynergyMult() *
+          getLuckRuneMult("income")
         );
       }
       function getSpeedMult() {
@@ -14413,7 +14946,8 @@
         return (
           (boosters.click5.remaining > 0 ? boosters.click5.mult : 1) *
           getHonorMult() *
-          getFateClickMult()
+          getFateClickMult() *
+          getLuckRuneMult("click")
         );
       }
 
@@ -15592,6 +16126,15 @@
       // 함께 올려준다. lastSeenPatchVersion이 patchNotes[0].version과 다르면 "안 읽은 공지"로
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
+        {
+          version: "2026121104",
+          date: "2026-12-11",
+          items: [
+            "💍 <b>행운의 목걸이 창을 새로 디자인했어요.</b> 레벨·보너스가 크게 보이고, 지금 살 수 있는 레벨과 비용이 한눈에 보여요",
+            "🔮 <b>새 컨텐츠 '운명의 룬'!</b> 목걸이 창의 새 탭이에요. 1경원부터 시작해 뽑을 때마다 <b>수입 · 클릭 · 방치 · 행운 코인</b> 중 하나가 랜덤으로 강해져요. 일반 65% · 레어 25% · 에픽 8% · 전설 2% (전설 없이 80번 뽑으면 다음은 전설 확정)",
+            "💸 룬은 뽑을수록 3%씩 비싸져서 남는 돈을 계속 쓸 수 있어요. 목걸이와 함께 매월 1일 초기화돼요",
+          ],
+        },
         {
           version: "2026121103",
           date: "2026-12-11",
@@ -17494,6 +18037,24 @@
           initAudio();
           buyInfiniteUpgrade("max");
         });
+      document
+        .getElementById("infiniteUpgradeModal")
+        .addEventListener("click", (e) => {
+          const tb = e.target.closest("[data-lktab]");
+          if (tb) {
+            setLuckTab(tb.dataset.lktab);
+            return;
+          }
+          const rb = e.target.closest("[data-rune]");
+          if (rb) {
+            initAudio();
+            buyLuckRune(rb.dataset.rune === "max" ? "max" : Number(rb.dataset.rune));
+          }
+        });
+      setInterval(() => {
+        const m = document.getElementById("infiniteUpgradeModal");
+        if (m && m.classList.contains("show") && !lkBusy) renderInfiniteUpgradeModal();
+      }, 1000);
 
       document.getElementById("nameColorBtn").addEventListener("click", () => {
         renderNameColorModal();
@@ -19031,7 +19592,7 @@
       }
       function getFateCoinMult() {
         const f = getFateCard();
-        return (f && f.coinMult ? f.coinMult : 1) * getRebirthShopMult("coin") * getThemeMult("coin");
+        return (f && f.coinMult ? f.coinMult : 1) * getRebirthShopMult("coin") * getThemeMult("coin") * getLuckRuneMult("coin");
       }
 
       // ----- 역대 랭커 특전(명예 점수) -----
@@ -22945,6 +23506,9 @@
         ownedAwakening = [];
         fateSeen = { k: monthKeyNow(), ids: [] }; // 환생 컬렉션(카드 도감)도 새 시즌부터 처음부터
         infiniteUpgradeLevel = 0;
+        luckRuneStats = { income: 0, click: 0, offline: 0, coin: 0 }; // 운명의 룬도 새 시즌부터 처음부터
+        luckRunePulls = 0;
+        luckRunePity = 0;
         // 화면 갱신에서 오류가 나더라도(불러오기 도중 등) 위에서 바꾼 상태는 이미 확정돼 있어야 한다
         [
           renderMansionModal,
@@ -27071,6 +27635,9 @@
           uiUnlocks,
           feverCount,
           infiniteUpgradeLevel,
+          luckRuneStats,
+          luckRunePulls,
+          luckRunePity,
           nameColor,
           map6Unlocked,
           voidWave,
@@ -27412,6 +27979,18 @@
         stageIndex = data.stageIndex || 0;
         baseClickValue = data.baseClickValue || 1;
         infiniteUpgradeLevel = data.infiniteUpgradeLevel || 0;
+        {
+          const rs = data.luckRuneStats || {};
+          const num = (v) => (isFinite(v) && v > 0 ? Math.min(+v, 100) : 0);
+          luckRuneStats = {
+            income: num(rs.income),
+            click: num(rs.click),
+            offline: num(rs.offline),
+            coin: num(rs.coin),
+          };
+          luckRunePulls = Math.max(0, Math.floor(+data.luckRunePulls || 0));
+          luckRunePity = Math.max(0, Math.floor(+data.luckRunePity || 0));
+        }
         nameColor = data.nameColor || null;
         map6Unlocked = data.map6Unlocked || false;
         voidWave = data.voidWave || 1;
@@ -27791,7 +28370,7 @@
             // 방치 보상은 "그냥 켜두기만 해도 활동적으로 플레이한 것과 비슷하게 벌리는" 문제의
             // 큰 축이라, 수율과 상한을 같이 낮췄다 (50%→30%, 24시간→16시간 상한).
             const offlineEarnRaw = Math.floor(
-              passivePerSec * Math.min(offlineSec, 57600) * 0.3,
+              passivePerSec * Math.min(offlineSec, 57600) * 0.3 * getLuckRuneMult("offline"),
             ); // 최대 16시간, 30% 수율
             // 비로그인 + 1억원 게이트에 이미 걸려 있으면 addMoney()가 내부적으로 조용히
             // 아무것도 더해주지 않는다. 그런데 이 체크 없이는 "OO원 벌었습니다!" 문구만
