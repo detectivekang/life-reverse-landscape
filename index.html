@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026121104";
+        var CURRENT_VERSION = "2026121105";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -4493,6 +4493,32 @@
         min-height: 30px;
         margin-bottom: 4px;
       }
+      .lt-quick {
+        display: flex;
+        gap: 6px;
+        margin: 6px 0 2px;
+      }
+      .lt-quick button {
+        flex: 1;
+        padding: 7px 0;
+        border-radius: 10px;
+        border: 1px solid var(--gold-dim);
+        background: transparent;
+        color: var(--gold);
+        font-size: 12.5px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .lt-quick button#ltQtyMax {
+        flex: 1.6;
+        background: var(--gold);
+        color: #2a1d00;
+        border-color: var(--gold);
+      }
+      .lt-quick button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
       .lt-stepper {
         display: flex;
         align-items: center;
@@ -7989,6 +8015,12 @@
               <button class="lt-btn" id="ltBuyManual" disabled>
                 ✋ 이 번호로 구매
               </button>
+            </div>
+            <div class="lt-quick" id="ltQuick">
+              <button type="button" data-q="10">+10</button>
+              <button type="button" data-q="50">+50</button>
+              <button type="button" data-q="100">+100</button>
+              <button type="button" data-q="max" id="ltQtyMax">최대</button>
             </div>
             <div class="lt-row">
               <div class="lt-stepper">
@@ -16126,6 +16158,13 @@
       // 함께 올려준다. lastSeenPatchVersion이 patchNotes[0].version과 다르면 "안 읽은 공지"로
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
+        {
+          version: "2026121105",
+          date: "2026-12-12",
+          items: [
+            "🎟️ <b>로또 구매 화면에 빠른 수량 버튼이 생겼어요.</b> +10 · +50 · +100 · <b>최대</b>를 누르면 한 번에 수량이 맞춰져요. '최대'는 남은 구매 한도와 보유 금액 중 작은 쪽까지예요",
+          ],
+        },
         {
           version: "2026121104",
           date: "2026-12-11",
@@ -29289,12 +29328,23 @@
         }
 
         // ---------- 화면: 구매 / 내 티켓 / 기록 / 확률 ----------
+        // 한 번에 살 수 있는 최대 장수: 남은 구매 한도와 보유 금액으로 살 수 있는 장수 중 작은 쪽
+        function maxQty() {
+          const c = cfg(),
+            left = Math.max(1, c.max - (S ? S.mine.length : 0));
+          const afford = Math.floor(money / (Number(c.price) || 1));
+          return Math.max(1, Math.min(left, afford));
+        }
         function paintBuy() {
           const c = cfg(),
             mine = S ? S.mine.length : 0,
             left = c.max - mine;
           qty = Math.max(1, Math.min(qty, Math.max(1, left)));
           $("ltQty").textContent = qty;
+          $("ltQtyMax").textContent = "최대 " + maxQty() + "장";
+          document
+            .querySelectorAll("#ltQuick button")
+            .forEach((b) => (b.disabled = !S || buying || left <= 0));
           document.querySelectorAll("#ltGrid .lt-num").forEach((b) => {
             const on = sel.has(+b.dataset.n);
             b.classList.toggle("on", on);
@@ -30177,6 +30227,16 @@
             );
           $("ltQtyMinus").onclick = () => {
             qty = Math.max(1, qty - 1);
+            paintBuy();
+          };
+          $("ltQuick").onclick = (e) => {
+            const b = e.target.closest("button[data-q]");
+            if (!b || b.disabled) return;
+            const left = Math.max(1, cfg().max - (S ? S.mine.length : 0));
+            qty =
+              b.dataset.q === "max"
+                ? maxQty()
+                : Math.min(left, qty + Number(b.dataset.q));
             paintBuy();
           };
           $("ltQtyPlus").onclick = () => {
