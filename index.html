@@ -24,7 +24,7 @@
       // 배포(파일 교체 후 git push)할 때마다 아래 CURRENT_VERSION 숫자만 바꿔주면 됩니다(현재 시간 등 아무 값이나 이전과 다르면 됨).
       // 접속 시 캐시를 무시하고 서버의 실제 최신 파일을 확인해서, 버전이 다르면 자동으로 한 번 새로고침합니다.
       (function () {
-        var CURRENT_VERSION = "2026121802";
+        var CURRENT_VERSION = "2026121803";
         try {
           if (sessionStorage.getItem("lrVersionChecked") === CURRENT_VERSION)
             return;
@@ -5075,10 +5075,11 @@
         font-size: 11.5px;
       }
       /* ===== 행운의 거리 리뉴얼: 경마 · 돌림판 ===== */
-      .pct-chip.active {
-        background: var(--gold);
-        color: #2a1d00;
-        border-color: var(--gold);
+      .bet-pct {
+        display: block;
+        font-size: 10.5px;
+        color: var(--paper-dim, #b8a8d8);
+        text-align: right;
       }
       .fast-toggle {
         display: flex;
@@ -5092,6 +5093,27 @@
       }
       .fast-toggle input {
         accent-color: var(--gold);
+      }
+      .hr-mode {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 6px;
+      }
+      .hr-mode button {
+        flex: 1;
+        padding: 7px 0;
+        border-radius: 10px;
+        border: 1px solid #4a2a78;
+        background: #241040;
+        color: #d9c8f0;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .hr-mode button.active {
+        background: var(--gold);
+        color: #2a1d00;
+        border-color: var(--gold);
       }
       .hr-board {
         display: flex;
@@ -5149,6 +5171,8 @@
         color: #b9a6e0;
         margin-top: 1px;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .hr-lane {
         position: relative;
@@ -6562,16 +6586,14 @@
       <div id="part3Screen" style="display: none">
         <div class="casino-scene">
           <div class="casino-nav" id="casinoNav">
-            <button class="casino-tab" data-game="rps" style="display: none">
+            <button class="casino-tab active" data-game="rps">
               ✊✌️✋<br />가위바위보
             </button>
-            <button class="casino-tab" data-game="oddeven" style="display: none">
-              🎲<br />홀짝
-            </button>
-            <button class="casino-tab" data-game="hicard" style="display: none">
+            <button class="casino-tab" data-game="oddeven">🎲<br />홀짝</button>
+            <button class="casino-tab" data-game="hicard">
               🃏<br />하이카드
             </button>
-            <button class="casino-tab active" data-game="horse">
+            <button class="casino-tab" data-game="horse">
               🐎<br />경마
             </button>
             <button class="casino-tab" data-game="roulette">
@@ -16383,6 +16405,15 @@
       // 간주해 배지를 띄우고, 기존 유저가 접속하면 자동으로 한 번 띄워준다.
       const patchNotes = [
         {
+          version: "2026121803",
+          date: "2026-12-18",
+          items: [
+            "🎰 <b>행운의 거리, 의견을 반영했어요!</b> 가위바위보 · 홀짝 · 하이카드가 <b>다시 돌아왔어요</b>. 5가지 게임을 이전처럼 하나씩 열면서 즐길 수 있어요",
+            "💰 도전 금액은 다시 <b>금액 칩(+십만, +억 …)</b>으로 정해요. 보유금의 몇 %인지는 금액 옆에 작게 참고로 보여줘요",
+            "🐎 경마에 <b>연승(3위 안)</b> 베팅이 생겼어요. 3위 안에만 들어와도 적중이라 훨씬 자주 맞혀요 (배당은 낮아요). 🎡 돌림판도 <b>이기는 칸이 더 많아지게</b> 조정했어요 (약 47%)",
+          ],
+        },
+        {
           version: "2026121802",
           date: "2026-12-18",
           items: [
@@ -23536,7 +23567,7 @@
       scheduleNextRandomEvent();
 
       // ===== 행운의 거리 미니게임 =====
-      let casinoGame = "horse";
+      let casinoGame = "rps";
 
       // ===== 게임별 고정 판돈 구간 + 순차 해금 =====
       // 예전엔 칭호(재산)에 따라 전체 게임이 같은 판돈 창을 공유했는데, 이제 게임마다
@@ -23544,19 +23575,19 @@
       // 순서대로 열리는 구조로 바꿨다. 한 번 열린 게임은 환생으로 총 수입이 0으로
       // 리셋돼도 다시 잠기지 않는다(업적처럼 평생 기록).
       const CASINO_GAME_CONFIG = {
-        // 리뉴얼: 경마와 돌림판만 쓰고(처음부터 열림, 판돈은 보유금 비율), 나머지는 숨김이라 해금 알림도 없다
+        // 5개 게임이 총 수입 순서대로 하나씩 열린다 (경마·돌림판은 새 연출 버전)
         rps: { name: "가위바위보", unlockExp: null, chipExps: [5, 6, 7] }, // 십만~천만
-        oddeven: { name: "홀짝", unlockExp: null, chipExps: [8, 9, 10] }, // 억~백억
-        hicard: { name: "하이카드", unlockExp: null, chipExps: [11, 12, 13] }, // 천억~십조
-        horse: { name: "경마", unlockExp: null, chipExps: [14, 15, 16] },
-        roulette: { name: "돌림판", unlockExp: null, chipExps: [17, 18, 19, 20] },
+        oddeven: { name: "홀짝", unlockExp: 8, chipExps: [8, 9, 10] }, // 억~백억
+        hicard: { name: "하이카드", unlockExp: 11, chipExps: [11, 12, 13] }, // 천억~십조
+        horse: { name: "경마", unlockExp: 14, chipExps: [14, 15, 16] }, // 백조~경
+        roulette: { name: "돌림판", unlockExp: 17, chipExps: [17, 18, 19, 20] }, // 십경~해
       };
       let casinoGamesUnlocked = {
         rps: true,
         oddeven: false,
         hicard: false,
-        horse: true,
-        roulette: true,
+        horse: false,
+        roulette: false,
       };
       function isCasinoGameUnlocked(game) {
         return !!casinoGamesUnlocked[game];
@@ -24215,8 +24246,7 @@
         else if (val === "allin") casinoBet = Math.floor(money);
         else
           casinoBet = Math.min(Math.floor(money), casinoBet + parseFloat(val));
-        const el = document.getElementById("betAmountText");
-        if (el) el.textContent = formatWon(casinoBet) + "원";
+        refreshBetUi();
       }
 
       // ===== 하우스 엣지 (딜러가 항상 유리) =====
@@ -24459,7 +24489,6 @@
       // ===== 행운의 거리 리뉴얼: 🐎 경마 + 🎡 배율 돌림판 =====
       // 가위바위보·홀짝·하이카드는 탭에서 숨겼다(코드는 남겨 둠). 판돈은 '보유금의 N%'로 잡고,
       // 모든 결과는 resolveCasinoResult 를 거치므로 업적·단골 보너스·하우스 엣지가 그대로 적용된다.
-      let casinoBetPct = 0.05; // 0이면 수동(초기화). 판이 끝나면 새 보유금 기준으로 자동 재계산
       let casinoFast = false; // 연출 건너뛰기 (바로 결과)
       try {
         casinoFast = localStorage.getItem("lr_casino_fast") === "1";
@@ -24467,33 +24496,21 @@
       let casinoSkipFn = null; // 연출 중에만 존재. 스킵 버튼 · 앱 전환 시 호출 → 즉시 결과 처리
       let horseRaceInProgress = false;
       let wheelSpinning = false;
-      const CASINO_BET_PCTS = [0.01, 0.05, 0.1, 0.25, 0.5, 1];
 
-      function betPctLabel(p) {
-        return p >= 1 ? "전체" : Math.round(p * 100) + "%";
+      function fmtShare(r) {
+        const v = r * 100;
+        if (v < 0.01) return "0.01% 미만";
+        return (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + "%";
       }
-      function newBetBarHtml() {
-        return `<div class="chip-row">${CASINO_BET_PCTS.map(
-          (p) =>
-            `<button class="chip-btn pct-chip${casinoBetPct === p ? " active" : ""}" data-pct="${p}">${betPctLabel(p)}</button>`,
-        ).join("")}<button class="chip-btn" data-pct="0">초기화</button></div>`;
-      }
+      // 도전 금액 표시 갱신: 금액 옆에 '보유금의 N%'를 참고로 작게 보여준다
       function refreshBetUi() {
         const el = document.getElementById("betAmountText");
         if (el) el.textContent = formatWon(casinoBet) + "원";
-        document.querySelectorAll("[data-pct]").forEach((b) => {
-          const p = parseFloat(b.dataset.pct);
-          b.classList.toggle("active", p > 0 && casinoBetPct === p);
-        });
-      }
-      function setBetByPct(pct) {
-        casinoBetPct = pct;
-        casinoBet = pct > 0 ? Math.floor(money * pct) : 0;
-        refreshBetUi();
+        const pe = document.getElementById("betPctText");
+        if (pe) pe.textContent = money > 0 && casinoBet > 0 ? `(보유금의 ${fmtShare(casinoBet / money)})` : "";
       }
       function refreshBetAfterRound() {
-        if (casinoBetPct > 0) casinoBet = Math.floor(money * casinoBetPct);
-        else if (casinoBet > money) casinoBet = Math.floor(money);
+        if (casinoBet > money) casinoBet = Math.floor(money);
         refreshBetUi();
       }
       function fastToggleHtml() {
@@ -24523,6 +24540,7 @@
       let horseRace = null; // 이번 경주 출전표 (경주가 끝나면 '다음 경주'에서 새로 뽑는다)
       let horseSelected = -1;
       let horseFinished = false;
+      let horseBetType = "win"; // "win"(단승: 1등) | "place"(연승: 3위 안)
       let horseCmtText = "🐎 응원할 말을 탭하고 판돈을 정한 뒤 경주를 시작하세요!";
 
       function gaussish() {
@@ -24556,26 +24574,44 @@
           h.p /= sum2;
           h.odds = Math.max(1.2, Math.min(50, Math.floor((0.95 / h.p) * 10) / 10));
         });
+        // 연승(3위 안): 1·2·3위 중 하나로 들어올 정확한 확률 → 배당 = 0.95 ÷ 확률 (당첨이 훨씬 잦은 쉬운 베팅)
+        const P = hs.map((h) => h.p),
+          N = hs.length;
+        hs.forEach((h, i) => {
+          let p3 = P[i];
+          for (let j = 0; j < N; j++) {
+            if (j === i) continue;
+            p3 += (P[j] * P[i]) / (1 - P[j]);
+            for (let k = 0; k < N; k++) {
+              if (k === i || k === j) continue;
+              p3 += P[j] * (P[k] / (1 - P[j])) * (P[i] / (1 - P[j] - P[k]));
+            }
+          }
+          h.p3 = Math.min(0.97, p3);
+          h.odds3 = Math.max(1.1, Math.min(30, Math.floor((0.95 / h.p3) * 10) / 10));
+        });
         return { horses: hs };
       }
       function renderHorseGame() {
         if (!horseRace) horseRace = newHorseRace();
         const hs = horseRace.horses;
+        const place = horseBetType === "place";
         return `
     ${fastToggleHtml()}
+    <div class="hr-mode"><button type="button" data-hmode="win" class="${place ? "" : "active"}">🏆 단승 · 1등</button><button type="button" data-hmode="place" class="${place ? "active" : ""}">🥉 연승 · 3위 안</button></div>
     <div class="hr-board" id="hrBoard">
       ${hs
         .map(
           (h, i) => `<div class="hr-row${i === horseSelected ? " sel" : ""}" data-i="${i}">
-        <div style="min-width:0"><div class="hr-nm"><span class="hr-no">${i + 1}</span>${h.cond.icon} ${h.name}</div><div class="hr-sub">${h.form.join("·")} · ${h.style.label}</div></div>
+        <div style="min-width:0; overflow:hidden"><div class="hr-nm"><span class="hr-no">${i + 1}</span>${h.cond.icon} ${h.name}</div><div class="hr-sub">${h.form.join("·")} · ${h.style.label}</div></div>
         <div class="hr-lane" id="hr-lane-${i}"><span class="hr-run" id="hr-run-${i}">🐎</span><span class="hr-bub" id="hr-bub-${i}"></span></div>
-        <div class="hr-odds"><b>×${h.odds}</b><span class="hr-rank" id="hr-rank-${i}"></span></div>
+        <div class="hr-odds"><b>×${place ? h.odds3 : h.odds}</b><span class="hr-rank" id="hr-rank-${i}"></span></div>
       </div>`,
         )
         .join("")}
     </div>
     <div class="hr-cmt" id="hrCmt">${horseCmtText}</div>
-    <div class="hr-help">컨디션 🔥최상 😊좋음 😐보통 🥶나쁨 · 이름 아래 숫자는 최근 5경기 순위 · 컨디션은 배당에 반영돼요</div>
+    <div class="hr-help">컨디션 🔥최상 😊좋음 😐보통 🥶나쁨 · 이름 아래는 최근 5경기 순위 · 연승은 3위 안만 들어도 적중(배당은 낮아요)</div>
     <button class="casino-action-btn" id="horseRaceBtn">${horseFinished ? "🔄 다음 경주" : "🏁 경주 시작"}</button>
     <div class="casino-result" id="casinoResult"></div>
   `;
@@ -24587,6 +24623,37 @@
           .querySelectorAll("#hrBoard .hr-row")
           .forEach((r, k) => r.classList.toggle("sel", k === i));
         playSound("click");
+      }
+      // 능력치 비율대로 순서를 뽑는다 (first 가 있으면 그 말을 1등으로 고정)
+      function samplePL(hs, first) {
+        const order = first >= 0 ? [first] : [];
+        const pool = hs.map((h, i) => i).filter((i) => i !== first);
+        while (pool.length) {
+          const sum = pool.reduce((a, i) => a + hs[i].p, 0);
+          let r = Math.random() * sum,
+            k = 0;
+          for (; k < pool.length - 1; k++) {
+            r -= hs[pool[k]].p;
+            if (r <= 0) break;
+          }
+          order.push(pool.splice(k, 1)[0]);
+        }
+        return order;
+      }
+      // 연승 베팅: 3위 안에 들지 여부를 하우스 엣지에 맞게 먼저 정하고, 그 결과가 나오는 순위표를 뽑는다
+      function pickHorseOrderPlace(pick) {
+        const hs = horseRace.horses,
+          h = hs[pick];
+        const win = Math.random() < casinoWinProb(h.p3, h.odds3 - 1, 0);
+        for (let t = 0; t < 400; t++) {
+          const o = samplePL(hs, -1);
+          if (o.indexOf(pick) < 3 === win) return o;
+        }
+        const o = samplePL(hs, -1); // 거의 없는 경우: 억지로 자리를 바꿔 맞춘다
+        const idx = o.indexOf(pick);
+        const swapWith = win ? 2 : 3;
+        if ((idx < 3) !== win) [o[idx], o[swapWith]] = [o[swapWith], o[idx]];
+        return o;
       }
       // 내 말이 우승할 확률은 하우스 엣지에 맞게 정하고, 아니면 나머지 말 중에서 원래 승률 비율대로 우승마를 뽑는다.
       function pickHorseWinner(bet) {
@@ -24610,22 +24677,11 @@
       ];
       // 우승마를 먼저 정하고 그 결과에 맞춰 연출 대본(시간별 위치·이벤트·해설)을 만든다.
       // 이벤트(비틀·졸음·바나나·낙마)는 연출일 뿐이라 승률 계산에는 영향이 없다.
-      function buildRaceScript(winner) {
+      function buildRaceScript(winner, orderOpt) {
         const hs = horseRace.horses,
           n = hs.length,
           BASE = 6.4; // 우승마가 결승선을 지나는 시각(초)
-        const order = [winner];
-        const pool = hs.map((h, i) => i).filter((i) => i !== winner);
-        while (pool.length) {
-          const sum = pool.reduce((a, i) => a + hs[i].p, 0);
-          let r = Math.random() * sum,
-            k = 0;
-          for (; k < pool.length - 1; k++) {
-            r -= hs[pool[k]].p;
-            if (r <= 0) break;
-          }
-          order.push(pool.splice(k, 1)[0]);
-        }
+        const order = orderOpt || samplePL(hs, winner);
         const photo = Math.random() < 0.22;
         const T = new Array(n);
         let tt = BASE;
@@ -24636,7 +24692,7 @@
             T[idx] = tt;
           }
         });
-        const fallIdx = Math.random() < 0.4 ? order[2 + Math.floor(Math.random() * (n - 2))] : -1;
+        const fallIdx = Math.random() < 0.4 ? order[3 + Math.floor(Math.random() * (n - 3))] : -1; // 낙마는 4위 이하 말만 (연승 적중과 모순 방지)
         const cand = hs.map((h, i) => i).filter((i) => i !== fallIdx && !(photo && i === order[1]));
         const nTrouble = Math.random() < 0.55 ? 1 : Math.random() < 0.5 ? 2 : 0;
         const trouble = {};
@@ -24652,7 +24708,6 @@
         };
         const events = [];
         const tracks = hs.map((h, i) => {
-          if (i !== winner && trouble[i]) T[i] += 0.3; // 비틀거린 말은 그만큼 늦게 들어온다
           const Ti = T[i];
           const prog = F.map((f, k) => f + OFF[h.style.k][k] + (Math.random() - 0.5) * 0.03);
           if (i === winner && (h.style.k === "closer" || Math.random() < 0.3)) {
@@ -24822,8 +24877,16 @@
         playSound("click");
         const resEl = document.getElementById("casinoResult");
         if (resEl) resEl.innerHTML = "";
-        const winner = pickHorseWinner(pick);
-        const script = buildRaceScript(winner);
+        const place = horseBetType === "place"; // 시작 시점의 베팅 종류도 고정
+        let winner, script;
+        if (place) {
+          const ord = pickHorseOrderPlace(pick);
+          winner = ord[0];
+          script = buildRaceScript(winner, ord);
+        } else {
+          winner = pickHorseWinner(pick);
+          script = buildRaceScript(winner);
+        }
         const hs = horseRace.horses;
         const btn = document.getElementById("horseRaceBtn");
         const lane0 = document.getElementById("hr-lane-0");
@@ -24844,13 +24907,17 @@
           });
           const cmt = document.getElementById("hrCmt");
           if (cmt) cmt.textContent = `🏆 우승: ${hs[winner].name}!`;
-          const won = winner === pick;
-          let sub = `🏆 우승 ${hs[winner].name} (×${hs[winner].odds})`;
-          if (!won) {
-            const rk = script.ranks[pick];
-            sub += ` · 내 말 ${hs[pick].name}: ${rk ? (rk === 2 ? "아깝게 2위" : rk + "위") : "낙마 😵"}`;
+          const rk = script.ranks[pick];
+          const won = place ? rk >= 1 && rk <= 3 : winner === pick;
+          const mult = place ? hs[pick].odds3 : hs[pick].odds;
+          let sub;
+          if (place) {
+            sub = `🥉 연승 · 내 말 ${hs[pick].name}: ${rk ? rk + "위" : "낙마 😵"} (×${mult}) · 우승 ${hs[winner].name}`;
+          } else {
+            sub = `🏆 우승 ${hs[winner].name} (×${hs[winner].odds})`;
+            if (!won) sub += ` · 내 말 ${hs[pick].name}: ${rk ? (rk === 2 ? "아깝게 2위" : rk + "위") : "낙마 😵"}`;
           }
-          resolveCasinoResult(won ? "win" : "lose", bet, Math.floor(bet * hs[pick].odds), resEl, sub);
+          resolveCasinoResult(won ? "win" : "lose", bet, Math.floor(bet * mult), resEl, sub);
           refreshBetAfterRound();
           const b2 = document.getElementById("horseRaceBtn");
           if (b2) b2.textContent = "🔄 다음 경주";
@@ -24867,16 +24934,16 @@
       // [배율, 확률]. 0배(꽝)는 나머지 확률. 기대수익 0.95 (하우스 엣지 5%).
       // 칸 크기는 확률에 비례하게 그린다(아주 작은 칸은 보이도록 최소 4°).
       const WHEEL_TIERS = [
-        [0.5, 0.12],
-        [1, 0.08],
-        [1.2, 0.179],
-        [1.5, 0.12],
-        [2, 0.07],
-        [3, 0.03],
-        [5, 0.012],
-        [10, 0.005],
-        [30, 0.0015],
-        [100, 0.0003],
+        [0.5, 0.1],
+        [1, 0.07],
+        [1.2, 0.23],
+        [1.5, 0.14],
+        [2, 0.06],
+        [3, 0.025],
+        [5, 0.01],
+        [10, 0.004],
+        [30, 0.0012],
+        [100, 0.0002],
       ];
       const WHEEL_SLICE_COUNT = { 0: 5, 0.5: 3, 1: 2, 1.2: 4, 1.5: 3, 2: 2, 3: 1, 5: 1, 10: 1, 30: 1, 100: 1 };
       const WHEEL_COLORS = {
@@ -25123,8 +25190,6 @@
         const panel = document.getElementById("casinoPanel");
         if (!panel) return;
         if (horseRaceInProgress || wheelSpinning) return; // 연출 중에는 화면을 다시 그리지 않는다
-        const newGame = casinoGame === "horse" || casinoGame === "roulette";
-        if (newGame && casinoBetPct > 0) casinoBet = Math.floor(money * casinoBetPct);
         const vip = getVipTier();
         const nt = nextVipTier();
         let gameHtml = "";
@@ -25142,12 +25207,9 @@
     </div>
     <div class="bet-row">
       <span class="bet-label">도전 금액</span>
-      <span class="bet-amount" id="betAmountText">${formatWon(casinoBet)}원</span>
+      <span class="bet-amount" id="betAmountText">${formatWon(casinoBet)}원</span><span class="bet-pct" id="betPctText"></span>
     </div>
-    ${
-      newGame
-        ? newBetBarHtml()
-        : `<div class="chip-row">
+    <div class="chip-row">
       ${getFixedBetChipDefs(casinoGame)
         .map(
           (c) =>
@@ -25156,8 +25218,7 @@
         .join("")}
       <button class="chip-btn" data-add="allin">전체</button>
       <button class="chip-btn" data-add="reset">초기화</button>
-    </div>`
-    }
+    </div>
     ${gameHtml}
   `;
         const shopBtn = document.getElementById("casinoShopOpenBtn");
@@ -25166,12 +25227,7 @@
         panel.querySelectorAll(".chip-btn[data-add]").forEach((btn) => {
           btn.addEventListener("click", () => adjustBet(btn.dataset.add));
         });
-        panel.querySelectorAll("[data-pct]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            if (casinoSkipFn) return; // 연출 중엔 판돈을 바꿀 수 없다
-            setBetByPct(parseFloat(btn.dataset.pct));
-          });
-        });
+        refreshBetUi();
         const fastChk = document.getElementById("casinoFastChk");
         if (fastChk)
           fastChk.addEventListener("change", () => {
@@ -25205,6 +25261,13 @@
             );
           const raceBtn = document.getElementById("horseRaceBtn");
           if (raceBtn) raceBtn.addEventListener("click", onHorseBtn);
+          panel.querySelectorAll("[data-hmode]").forEach((b) =>
+            b.addEventListener("click", () => {
+              if (horseRaceInProgress || horseFinished) return;
+              horseBetType = b.dataset.hmode === "place" ? "place" : "win";
+              renderCasinoPanel();
+            }),
+          );
         } else if (casinoGame === "roulette") {
           const spinBtn = document.getElementById("wheelSpinBtn");
           if (spinBtn) spinBtn.addEventListener("click", onWheelBtn);
@@ -29120,9 +29183,7 @@
           roulette: false,
         };
         // 혹시 저장된 casinoGame이 아직 안 열린 게임이면(예: 옛날 세이브) 안전하게 시작 게임으로 되돌린다
-        casinoGamesUnlocked.horse = true; // 리뉴얼: 경마·돌림판은 처음부터 열려 있다
-        casinoGamesUnlocked.roulette = true;
-        if (casinoGame !== "horse" && casinoGame !== "roulette") casinoGame = "horse";
+        if (!isCasinoGameUnlocked(casinoGame)) casinoGame = "rps";
         // 기존 세이브(이 필드가 없던 유저)는 지금 칭호를 "이미 축하한 것"으로 간주해서
         // 옛날에 지나온 칭호들에 대해 한꺼번에 축하 토스트가 쏟아지지 않게 한다.
         lastCelebratedWealthTitleIndex =
