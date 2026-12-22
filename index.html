@@ -6429,6 +6429,8 @@
           style="font-size: 18px; cursor: pointer; margin-left: 2px"
           >☀️</span
         >
+        <button class="icon-btn" id="vipBtn" title="VIP 모의투자" aria-label="VIP 모의투자"
+          style="grid-area: weather; align-self: start; justify-self: center; width: 36px; height: 36px; margin-top: 45px">💎</button>
         <div class="map-switch" id="mapSwitch" style="display: none">
           <button class="map-btn active" id="mapBtn1" data-map="map1">
             ① 거리
@@ -19659,6 +19661,7 @@
         seasonBase += totalEarned; // 시즌 누적 수입 보존 (아래 resetLifeProgress 가 totalEarned 를 0으로 만들기 전에)
         seasonRebirths++;
         rebirthCount++;
+        vipBalance = vipPrincipal = 0;
         syncMissionMonth();
         missionRebirths++;
         updateTalentMultipliers();
@@ -20179,6 +20182,7 @@
 
         prestigePoints += total;
         rebirthCount++;
+        vipBalance = vipPrincipal = 0;
         seasonCount++;
         seasonBase = 0; // 새 시즌: 시즌 누적 수입/환생 횟수 보너스 초기화 (특성 포인트는 유지)
         seasonRebirths = 0;
@@ -23778,6 +23782,7 @@
       // (차원 조각·검 강화 주문서·되돌리기는 보존)
       // (돈·사업은 settleSeason()의 강제 환생이 담당한다)
       function resetSeasonScopedData() {
+        vipBalance = vipPrincipal = 0;
         swordOwned = false;
         swordLevel = 0;
         swordAwaken = 0;
@@ -28482,6 +28487,8 @@
           casinoPlaysCount,
           casinoTotalWagered,
           casinoWinCount,
+          vipBalance,
+          vipPrincipal,
           casinoTotalWinnings,
           weeklyWinnings,
           weeklyPeriodKey,
@@ -28589,6 +28596,39 @@
       const CLOUD_SAVE_MIN_INTERVAL = CLOUD_SAFETY_INTERVAL;
       const CLOUD_FORCE_MIN_INTERVAL = 20000; // 강제 저장(검 강화·구매 등)도 20초에 한 번으로 합친다 — 마지막 상태는 곧이어 한 번 더 저장됨
       let cloudForceTimer = null;
+
+      /* ===== VIP 모의투자 ===== */
+      let vipBalance = 0, vipPrincipal = 0;
+      window.LRVip = {
+        get: () => ({ money, balance: vipBalance, principal: vipPrincipal }),
+        fmt: (n) => formatWon(Math.max(0, n)),
+        setBalance(v) { vipBalance = Math.max(0, Math.floor(v) || 0); saveGame(); },
+        deposit(amount) {
+          amount = Math.floor(Math.min(amount, money));
+          if (vipPrincipal > 0 || !(amount >= 10000)) return false;
+          money -= amount;
+          vipBalance = vipPrincipal = amount;
+          flashMoney(); saveGame({ cloudNow: true }); refreshAllScreens();
+          return true;
+        },
+        withdraw() {
+          const back = Math.min(vipBalance, vipPrincipal);
+          const profit = Math.max(0, vipBalance - vipPrincipal);
+          const before = money + back;
+          money = softAdd(before, profit); // 원금은 그대로, 수익만 소프트캡
+          casinoTotalWinnings += Math.max(0, money - before); // 보안규칙: money <= totalEarned + 카지노 수익
+          vipBalance = vipPrincipal = 0;
+          flashMoney(); saveGame({ cloudNow: true }); refreshAllScreens();
+        },
+        close() { document.getElementById("vipFrame")?.remove(); },
+      };
+      document.getElementById("vipBtn").addEventListener("click", () => {
+        document.getElementById("moreMenuModal").classList.remove("show");
+        const f = document.createElement("iframe");
+        f.id = "vipFrame"; f.src = "vip.html"; f.title = "VIP 모의투자";
+        f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#06080f";
+        document.body.appendChild(f);
+      });
 
       function saveGame(opts) {
         if (deviceDisplaced) return; // 다른 기기가 먼저 저장한 상태에서는 이 화면이 저장(로컬 포함)하지 않는다
@@ -29195,6 +29235,8 @@
         ownedAwakening = data.ownedAwakening || [];
         unlockedAchievements = data.unlockedAchievements || [];
         rebirthCount = data.rebirthCount || 0;
+        vipBalance = Number(data.vipBalance) || 0;
+        vipPrincipal = Number(data.vipPrincipal) || 0;
         casinoPlaysCount = data.casinoPlaysCount || 0;
         casinoTotalWagered = fromBigStorable(data.casinoTotalWagered) || 0;
         casinoWinCount = data.casinoWinCount || 0;
